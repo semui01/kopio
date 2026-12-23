@@ -47,7 +47,7 @@ const stage = new Stage({ canvas: $('hand'), art, sound, hooks: {
   full(what, fresh, refused) {
     if (fresh) {
       const n = chatter.over = (chatter.over || 0) + 1, thing = { kopi: 'kopi', teh: 'teh', water: 'hot water', evap: 'evaporated milk', condensed: 'condensed milk', milo: 'Milo', ice: 'ice' }[what] || 'more', sinks = ['condensed', 'milo', 'ice'].includes(what);
-      chatter.full = refused ? `${n === 1 ? 'Full already' : 'Still full'}! No room for ${thing}.` : n === 1 ? 'Full already! It’s going all over the counter.' : sinks ? `Still full! The ${thing} pushed some out.` : n % 2 ? 'Aiyo, still full! The towel is on the shelf.' : `Still full! No room for ${thing}.`; sound.slip(); navigator.vibrate?.(18);
+      chatter.full = refused ? `${n === 1 ? 'Full already' : 'Still full'}! No room for ${thing}.` : n === 1 ? 'Full already! It’s spilling over.' : sinks ? `Still full! The ${thing} pushed some out.` : n % 2 ? 'Aiyo, still full! Use the towel.' : `Still full! No room for ${thing}.`; sound.slip(); navigator.vibrate?.(18);
     }
     say(chatter.full, 'no'); idle = 0;
   }, home(id) { const i = items[id]; if (i) i.btn.classList.remove('gone'); }, away(id) { const i = items[id]; if (i) i.btn.classList.add('gone'); },
