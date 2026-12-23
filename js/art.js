@@ -3,11 +3,12 @@
 const STALL = ['saucer', 'kopicup', 'sh_cup', 'kopi', 'sock_kopi', 'mug', 'tall', 'bag_open', 'spoonmilk', 'spoon', 'water'];
 export class Art {
   constructor(base = 'assets/') { this.base = base; this.meta = {}; this.img = {}; this.ready = new Promise((r) => { this.first = r; }); this.whole = new Promise((r) => { this.last = r; }); }   // ready: enough to start; whole: every picture is in
-  /** Fetches every picture. first: what must be in before anything can start (progress counts these only); next: what to fetch straight after. */
-  async load(onProgress, first = STALL, next = []) {
+  /** Fetches every picture. first: what must be in before anything can start (progress counts these only); next: what to fetch straight after;
+      wait: hold the rest back until this is done. */
+  async load(onProgress, first = STALL, next = [], wait = null) {
     if (!Object.keys(this.meta).length) this.meta = await (await fetch(this.base + 'sprites.json')).json();
-    first = first.filter((n) => this.meta[n]); const queue = [...new Set([...first, ...next, ...STALL, ...Object.keys(this.meta).filter((n) => !n.startsWith('s_'))])].filter((n) => this.meta[n]);
-    const work = async () => { for (let n; (n = queue.shift()); ) { try { this.img[n] = await this.fetchImage(this.base + this.meta[n].file); } catch (e) { console.warn('sprite', n, e); } const left = first.filter((f) => !this.img[f]).length; onProgress?.(1 - left / first.length); if (!left) this.first(); } };
+    first = first.filter((n) => this.meta[n]); const soon = new Set([...first, ...next]), queue = [...new Set([...first, ...next, ...STALL, ...Object.keys(this.meta).filter((n) => !n.startsWith('s_'))])].filter((n) => this.meta[n]);
+    const work = async () => { for (let n; (n = queue.shift()); ) { if (wait && !soon.has(n)) await wait; try { this.img[n] = await this.fetchImage(this.base + this.meta[n].file); } catch (e) { console.warn('sprite', n, e); } const left = first.filter((f) => !this.img[f]).length; onProgress?.(1 - left / first.length); if (!left) this.first(); } };
     await Promise.all(Array.from({ length: 6 }, work)); this.first(); this.complete = true; this.last();
   }
   // Going through fetch keeps the canvas clean, so the finished card can be saved as a picture.

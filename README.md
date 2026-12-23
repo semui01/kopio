@@ -9,6 +9,8 @@ Brew with the sock, spoon in the condensed milk or the Milo, tip the pot, top up
 - **Serve**: the drink leaves the counter, the counter is clear for the next one, and you get a poster card to sign, save and share.
 - **Send it**: a link such as `#kopi-c-siew-dai-peng-with-toast-eggs-by-mei` sets a table for whoever receives it. They hold the cup to drink it (or tap for a sip), eat the kaya toast and the eggs bite by bite, and can make one back.
 
+There is background sound too: a kopi shop while you make the drink, and a calmer tune for whoever drinks it. It starts at the first touch, steps back while you pour and stops when the page is out of sight. The note at the top turns it off and remembers; the speaker beside it silences everything.
+
 It works with a mouse, a finger or the keyboard, on two layouts: a full stall front on a computer, and a counter with sliding shelves on a phone.
 
 ## Run it
@@ -33,7 +35,7 @@ npm test                 # naming rules, clues and links, over every possible or
 # in a real browser (these need Playwright)
 node tests/e2e.mjs       # plays whole orders, one clue at a time
 node tests/friend.mjs    # drinks and eats what a friend sent, on a computer and a phone; checks the counter is clear after serving
-node tests/sound.mjs     # listens to the audio: silence once you stop pouring, however you stop
+node tests/sound.mjs     # listens to the audio: silence once you stop pouring, the right music in the right place, clean loops, working switches
 ```
 
 ## How it is put together
@@ -43,10 +45,11 @@ node tests/sound.mjs     # listens to the audio: silence once you stop pouring, 
 | `js/lingo.js` | The language: cup contents ⇄ name, tolerant order parsing, share links, clues, what Uncle says when you reach for the wrong thing |
 | `js/stage.js` | The counter: picking up, tipping, pouring, spooning, stirring, ice, spills, the sock and the bag. Also the friend's table: sips and bites |
 | `js/liquid.js` | Colour of the drink (light absorbed by the brew and the Milo, scattered by milk) and a small fluid simulation for milk and stirring |
-| `js/sound.js` | Every sound, synthesised |
+| `js/sound.js` | Every sound effect, synthesised |
+| `js/music.js` | Background music: which loop plays where, fading, looping, the switch |
 | `js/card.js` | The poster |
 | `js/app.js` | Shelves, sign, modes, sharing |
-| `art/` | Source of all pictures: `textures/make_textures.py` draws the prints and labels, `blender/` models and renders the objects, `pack.py` turns renders into `assets/` |
+| `art/` | Source of all pictures: `textures/make_textures.py` draws the prints and labels, `blender/` models and renders the objects, `pack.py` turns renders into `assets/`. `audio.py` turns two recordings into the loops in `audio/` |
 
 ### Rebuilding the pictures
 
@@ -59,8 +62,19 @@ python art/pack.py /tmp/raw
 node art/promo.mjs http://127.0.0.1:8123/
 ```
 
+### Rebuilding the music
+
+```bash
+pip install numpy scipy        # and ffmpeg
+python art/audio.py kopi-shop-recording.m4a music.mp3
+```
+
+It removes hum, knocks and private tags, warms the room up so it doesn't sound like pouring, evens out the volume and bakes in a seamless loop. If the loop points it prints change, copy them into `js/music.js`.
+
 ## Notes on the lingo
 
 Names are said in this order: drink, milk, extras, sweetness, strength, ice, takeaway. Stalls differ, spellings differ, and any order is understood. Amounts are the app's own simplification: two spoons is normal sweetness, and the share of brew to water decides Po, plain, Gau or Di Lo. For Milo it is spoons of powder: one is Po, two plain, three Gau. A Milo Dinosaur is iced Milo with another dry spoon on top.
 
 Fonts: Bowlby One, Rubik and Noto Sans SC (subset), under the SIL Open Font License, see `fonts/OFL.txt`. The Hornbill, Otter and Kucing (cat) tin brands are made up. Milo is the name people order by; it is a trademark of Nestlé, which has nothing to do with this app.
+
+The background sounds were supplied by the owner of this project: a kopi shop recording, and the track “Beneath the Lily Pads” (from *Reflections in Blue*). They are here for this app only; check before you reuse them elsewhere.

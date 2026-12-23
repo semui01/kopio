@@ -31,6 +31,7 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: no
 .icons { display: flex; gap: 6px; }
 .icons button, .again { width: 44px; height: 44px; border-radius: 50%; background: var(--paper); box-shadow: 0 2px 5px rgba(10, 40, 30, .28), inset 0 -2px 0 rgba(20, 60, 45, .12); display: grid; place-items: center; }
 .icons svg, .again svg { width: 25px; height: 25px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #b-help circle { fill: var(--ink); }
+#b-music .x { display: none; } #b-music[aria-pressed=false] .x { display: inline; } #b-music[aria-pressed=false] .w { opacity: .38; } #b-music.hey { animation: hey .75s ease-in-out 4 alternate; } @keyframes hey { to { transform: scale(1.14); background: var(--yellow); } }
 #b-sound .x { display: none; } #b-sound[aria-pressed=false] .x { display: inline; } #b-sound[aria-pressed=false] .w { display: none; }
 
 /* the lit sign */
@@ -89,6 +90,7 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: no
 @keyframes glow { from { opacity: .45; } }
 .ghost { position: fixed; left: 0; top: 0; width: 44px; height: 52px; z-index: 7; pointer-events: none; } .ghost svg { width: 100%; fill: #fff; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); }
 
+@media (max-width: 460px) { .stall:not(.table) .logo { display: none; } .stall:not(.table) .modes { margin-left: 0; } }   /* three switches need the room; the sign says KOPIO anyway */
 @media (max-width: 380px) { .bar { gap: 7px; padding-inline: 9px; } .logo { font-size: 21px; } .modes button { padding: 0 11px; font-size: 14px; } .icons { gap: 4px; } .icons button { width: 40px; height: 40px; } }
 @media (max-height: 640px) and (max-width: 899px) { .item .pic { height: 72px; } .item img { --k: min(80px / var(--w), 72px / var(--h)); } .item { min-width: 82px; } .tabs button { min-height: 36px; } .bar { padding-block: 4px 3px; } #say { font-size: 15px; } .chit { padding-block: 8px 11px; } .lights { --fs: 28px; } }
 
@@ -97,7 +99,7 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: no
 /* a phone held sideways: counter on the left, sign and shelves on the right */
 @media (max-height: 519px) and (orientation: landscape) {
   :root { --deck: 0px; } .stall { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 40%); padding-right: env(safe-area-inset-right); }
-  .stage { grid-area: 1 / 1 / 4 / 2; margin-bottom: var(--strip); } .bar { grid-area: 1 / 2; padding: 6px 10px 2px; } .top { grid-area: 2 / 2; padding: 0 10px; } .deck { grid-area: 3 / 2; margin: 8px 0 0; align-self: end; } .lights { --fs: 24px; } .chit { padding: 7px 12px 11px; } #say { font-size: 15px; } .logo { display: none; } .modes { margin-left: 0; }
+  .stage { grid-area: 1 / 1 / 4 / 2; margin-bottom: var(--strip); } .bar { grid-area: 1 / 2; padding: 6px 10px 2px; } .top { grid-area: 2 / 2; padding: 0 10px; } .deck { grid-area: 3 / 2; margin: 8px 0 0; align-self: end; } .lights { --fs: 24px; } .chit { padding: 7px 12px 11px; } #say { font-size: 15px; } .logo { display: none; } .modes { margin-left: 0; } .modes button { padding: 0 11px; font-size: 14px; } .icons { gap: 4px; } .icons button { width: 40px; height: 40px; }
   .item { min-width: 78px; } .item .pic { height: 70px; } .item img { --k: min(76px / var(--w), 70px / var(--h)); } .tabs button { min-height: 34px; font-size: 14px; } .rack { padding-block: 2px 5px; }
   .stall.table { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); } .stall.table .stage { grid-area: 1 / 1 / 4 / 2; margin-bottom: var(--strip); } .stall.table .bar { grid-area: 1 / 1; } .stall.table .top { grid-area: 2 / 1; justify-self: end; width: 330px; } .over .tray { display: flex; justify-content: center; gap: 8px; padding: 0 10px 5px; background: none; box-shadow: none; } .over .tray > div { flex-wrap: nowrap; } .over .tray button { flex: 0 1 auto !important; min-height: 42px !important; padding: 0 15px; font-size: 15px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .over .tray .eat .alt { box-shadow: 0 3px 0 #8ba596; } .over .tray .then button { background: #0e4d3d; box-shadow: 0 3px 0 #06301f; } .over .tray.done #t-make { background: var(--red); box-shadow: 0 3px 0 #7d0c18; }
   .main { right: calc(40% + 12px); bottom: 6px; } .again { bottom: calc(var(--strip) + 8px); } .gauge { bottom: calc(var(--strip) + 60px); } .poster { max-width: min(48%, 78dvh); }

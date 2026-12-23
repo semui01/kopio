@@ -3,6 +3,7 @@ import * as L from './lingo.js';
 import { Art } from './art.js';
 import { BITES, Stage, VESSELS } from './stage.js';
 import { Sound } from './sound.js';
+import { Music } from './music.js';
 import { drawCard, toBlob, INKS } from './card.js';
 import { concentrations, tint, css } from './liquid.js';
 
@@ -20,7 +21,8 @@ const GROUPS = [
 ];
 const KEEP = ['condensed', 'sugar', 'milo', 'ice', 'spoon'];   // the tin stays on the shelf when you take its spoon
 
-const art = new Art(), sound = new Sound(), items = {};
+const art = new Art(), sound = new Sound(), music = new Music(sound), items = {};
+let letTools; const toolsNeeded = new Promise((r) => { letTools = r; });   // a friend's music goes ahead of the stall's tools, unless they are needed now
 let mode = 'diy', order = null, table = null, wasOrder = false, spec = null, shown = [], queue = [], drag = null, idle = 0, dragged = store.get('dragged', false), started = false, serving = false, last = 0, pace = 0.016;
 
 // ------------------------------------------------------------------ the stage and what it reports back
@@ -201,9 +203,9 @@ function enterTable({ spec: s, mix = null, food = [], by = '' }) {
   for (const d of ['menu', 'help', 'card']) if ($(d).open) $(d).close(); const mine = by === null, name = L.nameText(s), who = by || 'A friend'; mode = 'diy'; order = null; queue = []; modeButtons(); $('stall').classList.add('table'); $('ghost').hidden = true;
   mix = fill(mix || L.mixFor(s)); table = { spec: s, mix, food, by, mine, name, hello: `${mine ? `Your ${name}.` : `${who} made you a ${name}.`} Hold the cup to drink.${food.length ? ` Tap the ${food.length > 1 ? 'food' : food[0]} to eat.` : ''}`, low: 1 };
   $('t-drink').hidden = false; $('t-drink').disabled = false; $('t-toast').hidden = !food.includes('toast'); $('t-eggs').hidden = !food.includes('eggs'); for (const f of food) $('t-' + f).disabled = false; $('tray').classList.remove('done'); $('t-make').textContent = mine ? 'Make another' : by ? `Make one back for ${by}` : 'Make one back'; $('t-own').hidden = mine; $('tray').hidden = false;
-  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); gauge(); buttons(); say(started ? table.hello : `${table.hello.split('. ')[0]}. Pouring…`); idle = 0;
+  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); gauge(); buttons(); say(started ? table.hello : `${table.hello.split('. ')[0]}. Pouring…`); idle = 0;
 }
-function leaveTable() { if (!table) return; table = null; $('stall').classList.remove('table'); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
+function leaveTable() { if (!table) return; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
 function drank(left) { if (!table) return; idle = 0; const iced = stage.mix.ice > 2; if (left > 0) { for (const [at, t] of [[0.72, iced ? 'Cold! Just what this weather needs.' : 'Careful, still hot.'], [0.38, 'Shiok! That means really, really good.']]) if (left < at && table.low >= at) { table.low = at - 0.001; say(t); } return; } $('t-drink').disabled = true; navigator.vibrate?.(12); if (!stage.finished) say(iced ? 'All gone. Only the ice is left. Now the food.' : 'Not one drop left. Now the food.'); }
 function ate(id, left) { idle = 0; navigator.vibrate?.(8); if (!left) $('t-' + id).disabled = true; if (stage.finished) return; const lines = id === 'toast' ? { 4: 'Crunch! The green jam is kaya: coconut, egg and pandan.', 3: 'Cold butter, hot toast. Best.', 1: 'One more bite.', 0: 'Toast finished. Crumbs don’t count.' } : { 3: 'Soft-boiled, with dark soy sauce and white pepper.', 2: 'Some people drink it straight from the dish.', 0: 'Eggs finished.' }; if (lines[left]) say(lines[left]); }
 function finished() { if (!table) return; $('tray').classList.add('done'); sound.good(); say(table.mine ? 'All gone. Shiok! Another one?' : `All gone. Shiok! Now make one back${table.by ? ` for ${table.by}` : ''}?`); layout(); }
@@ -247,9 +249,12 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stall')
 $('rack').addEventListener('click', (e) => { const b = e.target.closest('.item'); if (!b || mute) return; sound.wake(); use(b.dataset.id); });
 function use(id) { if (table) return; $('ghost').hidden = true; if (stage.brew && !['cup', 'mug', 'tall', 'bag', 'toast', 'eggs'].includes(id)) { if (id === stage.brew.kind) stage.auto('sock'); else say('Brew first. Pull the sock up and down.', 'no'); return; } if (stage.script || stage.tool || items[id]?.btn.classList.contains('gone')) { if (queue.length < 4) queue.push(id); return; } stage.auto(id, slot(id)); idle = 0; }
 function stopScript() { if (stage.script) { stage.script = null; if (stage.brew) stage.brew.grab = null; if (stage.tool || stage.pull) stage.release(); } queue = []; }
-addEventListener('visibilitychange', () => { if (document.hidden) { sound.hush(); stage.endSip(); } }); $('main').onclick = () => { sound.wake(); if (stage.brew) { if (!stage.script) stage.auto('sock'); return; } const t = $('main').textContent; if (t === 'Tie the bag') stage.auto('string'); else if (t === 'Serve') serve(); };
+addEventListener('visibilitychange', () => { if (document.hidden) stage.endSip(); sound.sleep(document.hidden); music.sync(); }); $('main').onclick = () => { sound.wake(); if (stage.brew) { if (!stage.script) stage.auto('sock'); return; } const t = $('main').textContent; if (t === 'Tie the bag') stage.auto('string'); else if (t === 'Serve') serve(); };
 $('again').onclick = () => { sound.wake(); sound.lift(); fresh(); }; $('hint').onclick = () => hint();
-$('b-sound').onclick = () => { $('b-sound').setAttribute('aria-pressed', sound.toggle()); sound.wake(); setTimeout(() => sound.ting(0.8, 'cup'), 60); }; $('b-sound').setAttribute('aria-pressed', sound.on);
+// The note turns the music off or on; the speaker silences everything.
+function switches() { for (const [id, what, on] of [['b-music', 'Music', music.playing], ['b-sound', 'Sound', sound.on]]) { $(id).setAttribute('aria-pressed', on); $(id).title = `${what} is ${on ? 'on' : 'off'}. Press to turn it ${on ? 'off' : 'on'}.`; } }
+$('b-sound').onclick = () => { sound.toggle(); sound.wake(); music.sync(); switches(); setTimeout(() => sound.ting(0.8, 'cup'), 60); }; $('b-music').onclick = () => { music.toggle(); switches(); }; switches();
+music.onstart = () => { if (store.get('heard', false)) return; store.set('heard', true); $('b-music').classList.add('hey'); setTimeout(() => $('b-music').classList.remove('hey'), 3000); };   // the first time it plays, show where to stop it
 $('b-help').onclick = () => show('help'); $('words').replaceChildren(...Object.values(L.TOKENS).map((t) => el('div', {}, el('dt', {}, t.en, el('i', { textContent: t.zh, lang: 'zh' })), el('dd', { textContent: `${t.gloss} ${t.more || ''}`.trim() }))));
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag) { stage.release(); drag = null; } });
@@ -293,8 +298,8 @@ function frame(now) {
   light([]); buildMenu(); try { art.meta = await (await fetch('assets/sprites.json')).json(); } catch { say('Couldn’t open the stall. Check your connection and reload.', 'no'); return; }
   const linked = fromLink(); buildShelves(); if (!linked) layout();   // a friend's drink is announced at once; the picture follows
   const busy = (p) => { if (!started) say(table ? `${table.hello.split('. ')[0]}. Pouring… ${Math.round(p * 100)}%` : `Setting up the stall… ${Math.round(p * 100)}%`); };
-  (linked ? art.load(busy, tablePictures(table.mix, table.food), table.food.flatMap((f) => Array.from({ length: BITES[f] }, (_, i) => f + (i + 1)))) : art.load(busy)).catch(() => {});
+  (linked ? art.load(busy, tablePictures(table.mix, table.food), table.food.flatMap((f) => Array.from({ length: BITES[f] }, (_, i) => f + (i + 1))), Promise.race([toolsNeeded, art.ready.then(() => music.prepare('table'))])) : art.load(busy)).catch(() => {}); if (!linked) art.whole.then(() => music.prepare('stall'));   // a friend gets the music before the stall's tools
   await art.ready; started = true; if (table) say(table.hello); else fresh(); layout(); for (const i of $('rack').querySelectorAll('img')) i.loading = 'eager';
 })();
 requestAnimationFrame(frame);
-window.kopio = { light, signEnd, stage, L, get order() { return order; }, get spec() { return spec; }, use, startOrder, slot, items, tick, hold(on) { frame.held = on; }, serve, link, say, enterTable, get ready() { return started; }, get table() { return table; } };   // handy for tests and the curious
+window.kopio = { light, signEnd, stage, music, L, get order() { return order; }, get spec() { return spec; }, use, startOrder, slot, items, tick, hold(on) { frame.held = on; }, serve, link, say, enterTable, get ready() { return started; }, get table() { return table; } };   // handy for tests and the curious

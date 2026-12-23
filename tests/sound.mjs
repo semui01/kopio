@@ -1,4 +1,5 @@
-// Listens to the real audio output: is there any sound left once you stop pouring, in every way a pour can stop?
+// Listens to the real audio output. Is there any sound left once you stop pouring, in every way a pour can stop? Does the background music play
+// in the right place, stay under the pouring, join up when it loops, and stop when told?      usage: node tests/sound.mjs [pour|music]
 import { launch, report, serve, visit } from './browser.mjs';
 const site = await serve(), browser = await launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), R = report();
 async function listen(ways) {
@@ -11,8 +12,39 @@ async function listen(ways) {
   R.ok('no errors', !v.errors.length, v.errors.join('; ')); await v.close();
 }
 const click = (id) => (v) => v.p.evaluate((x) => document.getElementById(x).click(), id), letGo = (v) => v.up();
-await Promise.all([
+
+// ---- background music
+const TAP = () => { const s = window.kopio.stage.sound, c = s.ctx; if (window.tap?.context !== c) { window.tap = c.createAnalyser(); window.tap.fftSize = 4096; window.tap.smoothingTimeConstant = 0; s.end.connect(window.tap); }
+  /** Loudest moment (rms) and average energy at 1-4 kHz in dB, over ms, of everything that reaches the speaker. */
+  window.hear = async (ms) => { const a = window.tap, t = performance.now(), w = new Float32Array(4096), f = new Float32Array(2048), hz = c.sampleRate / 4096; let top = 0, sum = 0, n = 0; while (performance.now() - t < ms) { a.getFloatTimeDomainData(w); let e = 0; for (const x of w) e += x * x; top = Math.max(top, Math.sqrt(e / w.length)); a.getFloatFrequencyData(f); let p = 0; for (let i = Math.round(1000 / hz); i < 4000 / hz; i++) p += 10 ** (f[i] / 10); sum += p; n++; await new Promise((r) => setTimeout(r, 45)); } return { top, mid: 10 * Math.log10(sum / n + 1e-20) }; }; };
+const now = (p) => p.evaluate(() => { const k = window.kopio, on = (id) => document.getElementById(id).getAttribute('aria-pressed') === 'true'; return { plays: k.music.now?.name || null, note: on('b-music'), speaker: on('b-sound'), state: k.stage.sound.ctx?.state || 'none' }; });
+const plays = (v, name) => v.until(`window.kopio.music.now?.name === ${JSON.stringify(name)}`, 12000), hear = async (p, ms = 600) => { await p.evaluate(TAP); return p.evaluate((x) => window.hear(x), ms); }, press = (p, id) => p.evaluate((x) => document.getElementById(x).click(), id);
+
+async function stall() {
+  const v = await visit(browser, site.url), { p } = v; R.ok('music: silent before the first touch', (await now(p)).state === 'none'); await p.mouse.click(720, 500); R.ok('music: the kopi shop starts at the stall', await plays(v, 'stall')); await p.waitForTimeout(2200); const room = await hear(p, 1500); R.ok('music: it can be heard, softly', room.top > 0.004 && room.top < 0.08, `loudest ${room.top.toFixed(3)}`);
+  const at = await p.evaluate(async () => { const k = window.kopio, s = k.stage, { TOOLS } = await import('./js/stage.js'); if (s.brew) s.finishBrew(); s.reset(); for (const i of Object.values(k.items)) i.btn.classList.remove('gone'); s.place('tall', { x: s.cx, y: s.baseY }); await new Promise((r) => setTimeout(r, 600)); const r = k.items.kopi.btn.querySelector('.pic').getBoundingClientRect(), m = s.mouth(), [dx, dy] = TOOLS.kopi.mouse; return { from: [r.left + r.width / 2, r.top + r.height / 2], to: [m.x + (dx + 1.5) * s.S, m.y + (dy - 4) * s.S] }; });
+  await v.down(...at.from); await v.move(...at.to); await v.until(() => window.kopio.stage.parcels.length > 10); await p.waitForTimeout(500); const wet = await hear(p, 700); await v.up(); await p.waitForTimeout(700); const dry = await hear(p, 900); R.ok('music: a pour still clearly starts and stops over it', wet.mid - dry.mid > 9, `${(wet.mid - dry.mid).toFixed(0)} dB louder while pouring`);
+  await press(p, 'b-music'); await p.waitForTimeout(800); let a = await now(p), h = await hear(p); R.ok('music: the note turns it off, and only it', !a.plays && !a.note && a.speaker && h.top < 1e-5, `loudest ${h.top.toExponential(0)}`);
+  await p.reload(); await p.waitForFunction(() => window.kopio?.ready); await p.mouse.click(720, 500); await p.waitForTimeout(1500); a = await now(p); R.ok('music: it stays off next time', !a.plays && !a.note && a.state === 'running'); await press(p, 'b-music'); R.ok('music: the note brings it back', await plays(v, 'stall'));
+  await press(p, 'b-sound'); await p.waitForTimeout(900); a = await now(p); h = await hear(p); R.ok('music: the speaker silences everything', !a.plays && !a.note && !a.speaker && h.top < 1e-5); await press(p, 'b-music'); const back = await plays(v, 'stall'); a = await now(p); R.ok('music: from silence, the note turns sound and music on', back && a.note && a.speaker);
+  const see = (hidden) => p.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }, hidden); await p.waitForTimeout(600); await see(true); await p.waitForTimeout(900); a = await now(p); R.ok('music: another tab or a locked phone: silence', !a.plays && a.state === 'suspended'); await see(false); R.ok('music: it carries on when you come back', await plays(v, 'stall')); R.ok('music: no errors at the stall', !v.errors.length, v.errors.join('; ')); await v.close();
+}
+async function table() {
+  const v = await visit(browser, site.url + '#kopi-with-toast-by-mei', 'phone'), { p } = v; await v.down(195, 330); await p.waitForTimeout(60); await v.up(); R.ok('music: a friend gets the calm one', await plays(v, 'table')); await p.waitForTimeout(2200); const h = await hear(p, 1200); R.ok('music: from its opening, softly', h.top > 0.004 && h.top < 0.09 && (await p.evaluate(() => window.kopio.music.now.at)) === 0, `loudest ${h.top.toFixed(3)}`);
+  await press(p, 't-make'); R.ok('music: making one back brings back the kopi shop', await plays(v, 'stall')); await p.waitForTimeout(1500);
+  for (const name of ['stall', 'table']) { const q = await p.evaluate(async (name) => { // play across the join and look for a gap, a click or a jump
+      const { b, from, to } = await window.kopio.music.loop(name), r = b.sampleRate, o = new OfflineAudioContext(1, 6 * r, r), s = o.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = from; s.loopEnd = to; s.connect(o.destination); s.start(0, to - 3); const d = (await o.startRendering()).getChannelData(0), j = 3 * r, step = []; for (let i = 1; i < d.length; i++) step.push(Math.abs(d[i] - d[i - 1]));
+      const big = [...step].sort((x, y) => x - y)[Math.floor(step.length * 0.999)], jump = Math.max(...step.slice(j - 3, j + 3)), rms = (a, n) => { let e = 0; for (let i = a; i < a + n; i++) e += d[i] * d[i]; return Math.sqrt(e / n); }, n = Math.round(0.02 * r), low = []; for (let i = 0; i + n < d.length; i += n) low.push(rms(i, n)); low.sort((x, y) => x - y); return { jump: jump / big, dip: rms(j - n / 2, n) / low[Math.floor(low.length * 0.02)] }; }, name); R.ok(`music: the ${name} loop has no click or gap`, q.jump < 1 && q.dip > 0.9, `step at the join ${q.jump.toFixed(2)} of a large one`); }
+  R.ok('music: no errors at the table', !v.errors.length, v.errors.join('; ')); await v.close();
+}
+async function trouble() {
+  const asked = [], v = await visit(browser, site.url, 'phone', (p) => p.route('**/audio/**', (r) => { asked.push(1); r.abort(); })), { p } = v; const bad = []; p.on('pageerror', (e) => bad.push(e.message)); await v.down(195, 330); await v.up(); await p.waitForTimeout(1500); R.ok('music: if it can’t load, everything else still works', asked.length >= 1 && asked.length < 3 && !(await now(p)).plays && !bad.length && (await p.evaluate(() => { window.kopio.stage.sound.ting(1, 'cup'); return window.kopio.stage.sound.last.ting > 0; }))); await v.close();
+  const got = [], w = await visit(browser, site.url + '#kopi-by-mei', 'phone', async (q) => { q.on('request', (r) => /\/audio\//.test(r.url()) && got.push(r.url())); await q.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } })); }); await w.down(195, 330); await w.up(); await w.p.waitForTimeout(1500); R.ok('music: phones set to save data don’t download it', !got.length && !(await now(w.p)).note); await w.close();
+}
+
+const only = process.argv[2], pour = () => Promise.all([
   listen([['let go of the kopi pot', 'kopi', letGo], ['let go of the teh pot', 'teh', letGo], ['let go of the kettle', 'water', letGo], ['let go of the milk tin', 'evap', letGo]]),
   listen([['pull the pot away', 'kopi', (v) => v.move(1380, 60, 6)], ['start over', 'teh', click('again')], ['open the menu', 'kopi', click('m-order')], ['turn the sound off', 'teh', click('b-sound')], ['the page stops running', 'kopi', (v) => v.p.evaluate(() => window.kopio.hold(true))]]),
 ]);
+if (only !== 'music') await pour(); if (only !== 'pour') await Promise.all([stall(), table(), trouble()]);
 const code = R.done(); await browser.close(); site.close(); process.exit(code);
