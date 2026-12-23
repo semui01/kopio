@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../js/lingo.js';
+
+const say = (t) => L.nameText(L.parse(t).spec);
+
+test('every possible order round-trips: cup -> name, link -> name, typed -> name', () => {
+  let n = 0; const seen = new Set();
+  for (const s of L.allSpecs()) {
+    n++; const name = L.nameText(s); seen.add(name);
+    assert.equal(L.nameText(L.specOf(L.mixFor(s))), name, 'a textbook cup reads back as its own name');
+    assert.deepEqual(L.decodeLink('#' + L.encodeLink(s)).spec, L.tidy(s), name);
+    assert.equal(say(name), name);
+  }
+  assert.equal(n, L.nameCount()); assert.equal(seen.size, n, 'no two recipes share a name');
+});
+
+test('following the clues always makes the drink that was ordered', () => {
+  for (const s of L.allSpecs()) {
+    const m = L.blankMix(), steps = L.stepsFor(s);
+    for (const st of steps) {
+      assert.ok(st.clue && st.hint && st.tools.length, st.id);
+      assert.ok(!st.done(m) || st.id === 'serve', `${L.nameText(s)}: ${st.id} is not already done`);
+      for (const t of st.tools) assert.equal(L.slip(s, t, m, st), null, 'the right tool is never refused');
+      if (st.id === 'vessel') m.vessel = st.tools[0];
+      if (st.id === 'cond') m.cond = st.n;
+      if (st.id === 'sugar') m.sugar = st.n;
+      if (st.id === 'halia') m.ginger = 1;
+      if (st.id === 'guyou') m.butter = 1;
+      if (st.pour && st.top) m.water = st.aim - L.volume(m); else if (st.pour) m[st.key] = st.aim;
+      if (st.id === 'stir') m.mixed = 1;
+      if (st.id === 'tarik') m.pulls = 3;
+      if (st.id === 'ice') m.ice = 5;
+      if (st.id === 'tie') m.tied = true;
+      if (st.id !== 'serve') assert.ok(st.done(m), `${L.nameText(s)}: ${st.id} completes`);
+    }
+    assert.equal(L.nameText(L.specOf(m)), L.nameText(s));
+    assert.ok(L.volume(m) <= 1.001, 'nothing overflows');
+  }
+});
+
+test('sloppy pours inside the allowed range still make the right strength', () => {
+  for (const s of L.allSpecs()) for (const k of ['lo', 'hi']) {
+    const m = L.blankMix();
+    for (const st of L.stepsFor(s)) {
+      if (st.id === 'cond') m.cond = st.n; if (st.id === 'sugar') m.sugar = st.n;
+      if (st.pour && st.top) m.water = st.aim - L.volume(m); else if (st.pour) m[st.key] = st[k];
+    }
+    assert.equal(L.specOf(m).body, s.body, `${L.nameText(s)} at ${k}`);
+  }
+});
+
+test('water walks the name from di lo to gau to plain to po', () => {
+  const m = { ...L.blankMix(), vessel: 'cup', kopi: 0.4 }, seen = [];
+  for (let w = 0; w <= 0.6; w += 0.01) { m.water = w; const b = L.specOf(m).body; if (seen.at(-1) !== b) seen.push(b); }
+  assert.deepEqual(seen, ['dilo', 'gau', 'normal', 'po']);
+});
+
+test('spellings people actually use', () => {
+  assert.equal(say('Kopi-O gao siu dai'), 'Kopi O Siew Dai Gau');
+  assert.equal(say('kopi c ga dai da bao'), 'Kopi C Gah Dai Ta Pau');
+  assert.equal(say('tehc kosong ice'), 'Teh C Kosong Peng');
+  assert.equal(say('uncle, one teh o peng please'), 'Teh O Peng');
+  assert.equal(say('kopi poh'), 'Kopi Po');
+  assert.equal(say('kopi kosong'), 'Kopi O Kosong', 'condensed milk cannot be sugarless');
+  assert.equal(say('kopi teh peng'), 'Yuan Yang Peng');
+  assert.equal(L.parse('latte').spec, null);
+  assert.deepEqual(L.parse('kopi latte').unknown, ['latte']);
+});
+
+test('links carry a name, in any script, and shrug off junk', () => {
+  const s = L.parse('kopi c siew dai peng').spec;
+  assert.equal(L.encodeLink(s, 'Mei Ling'), 'kopi-c-siew-dai-peng-by-mei-ling');
+  for (const by of ['Mei Ling', 'JJ', '小明', 'Zoë', 'O’Brien', 'by by', 'Ah Beng 88']) {
+    const h = L.encodeLink(s, by); assert.match(h, /^[a-z0-9-]+$/); assert.deepEqual(L.decodeLink('#' + h), { spec: s, by });
+  }
+  for (const bad of ['', '#', '#settings', '#latte', '#kopi-latte', '#' + 'a'.repeat(400), '#%E0%A4%A']) assert.equal(L.decodeLink(bad), null, bad);
+});
+
+test('wrong tools get a reply for every order and step', () => {
+  const tools = ['cup', 'mug', 'tall', 'bag', 'condensed', 'sugar', 'evap', 'kopi', 'teh', 'water', 'ice', 'butter', 'ginger', 'spoon', 'jug'];
+  for (const s of L.POPULAR) { const m = L.blankMix(); for (const st of L.stepsFor(s)) for (const t of tools) { const r = L.slip(s, t, m, st); assert.ok(st.tools.includes(t) ? r === null : typeof r === 'string' && r.length > 5); } }
+});
+
+test('random orders are valid and descriptions read as sentences', () => {
+  for (let i = 0; i < 500; i++) { const s = L.randomSpec(); assert.equal(say(L.nameText(s)), L.nameText(s)); assert.match(L.describe(s), /^[A-Z].*\.$/); }
+  assert.equal(L.describe(L.parse('kopi c siew dai gau peng ta pau').spec), 'Coffee with evaporated milk, less sweet, strong, iced, to take away.');
+});
+
+test('the sign lights up word by word and is fully lit by the time you serve', () => {
+  for (const s of L.allSpecs()) {
+    const st = L.stepsFor(s), all = L.tokensOf(s); let prev = 0; assert.deepEqual(L.litBy(s, st, 0), []);
+    for (let i = 1; i < st.length; i++) { const n = L.litBy(s, st, i).length; assert.ok(n >= prev); prev = n; }
+    assert.deepEqual(L.litBy(s, st, st.length - 1), all, L.nameText(s));
+  }
+});
+
+test('sign rows come out even', () => {
+  assert.deepEqual(L.evenRows([4, 1, 7, 4], 2), { width: 11, cuts: [2] });
+  assert.deepEqual(L.evenRows([5], 1), { width: 5, cuts: [] });
+  assert.equal(L.evenRows([1, 2], 3), null);
+  assert.equal(L.evenRows([3, 3, 3], 3, 1).width, 3);
+});
