@@ -124,7 +124,7 @@ def bucket_scoop():
     s = group("sc", props.scoop()); s.location = (1.2, -.6, 9.4); s.rotation_euler = (0, -math.radians(38), math.radians(12)); return props.ice_bucket() + [s]
 SHELF = dict(cup=(lambda: [cup.saucer(), _cup()], 0), mug=(lambda: [vessels.mug()], 1), tall=(tall_straw, 1), bag=(filled_bag, 1),
              condensed=(lambda: props.tin_condensed(True), 0), condensed_x=(lambda: props.tin_condensed(False), 0), milo=(lambda: props.tin_malt(True), 0), milo_x=(lambda: props.tin_malt(False), 0), sugar=(lambda: props.sugar_bowl(True), 0), sugar_x=(lambda: props.sugar_bowl(False), 0),
-             evap=(lambda: pourers.evap_tin()[0], 0), ice=(bucket_scoop, 1), ice_x=(props.ice_bucket, 1), butter=(props.butter_dish, 0), ginger=(props.ginger_pile, 0),
+             evap=(lambda: pourers.evap_tin()[0], 0), ice=(bucket_scoop, 1), ice_x=(props.ice_bucket, 1), butter=(props.butter_dish, 0), butter_x=(lambda: props.butter_dish(False), 0), ginger=(props.ginger_pile, 0), ginger_x=(lambda: props.ginger_pile((0, 1, 3)), 0),   # _x: what stays on the shelf once you have taken something
              water=(lambda: pourers.kettle()[0], 0), spoon=(lambda: spoon_mug(3), 0), spoon_x=(lambda: spoon_mug(2), 0), jug=(lambda: pourers.tarik_mug()[0], 0), toast=(soft.toast_plate, 0), eggs=(soft.eggs, 0))
 for nm, (mk, gl) in SHELF.items():
     def f(nm=nm, mk=mk, gl=gl): reset(); shelf_shot(nm, mk(), glassy=gl)
@@ -132,9 +132,9 @@ for nm, (mk, gl) in SHELF.items():
 def s_pot(nm, make, h0, col):
     reset(); parts, inner, tip = make(); parts.append(contents("liq", inner, 0, h0, fluid("f" + nm, col))); shelf_shot(nm, parts)
 job(lambda: s_pot("kopi", pourers.kopi_pot, 10.6, LIQ["kopi"]), "s_kopi"); job(lambda: s_pot("teh", pourers.teh_pot, 8.9, LIQ["teh"]), "s_teh")
-@job
-def s_towel():
-    reset(); in_hand(-60); spp(28); t = soft.towel_hang(); r = tube("rail", [(-10, 0, 0), (0, 0, 0), (10, 0, 0)], .55, mat("teak", (.23, .10, .045), rough=.42, coat=.3)); shoot("s_towel", t + [r], 26)
+def towel_rail(nm, hung):
+    reset(); in_hand(-60); spp(28); r = tube("rail", [(-10, 0, 0), (0, 0, 0), (10, 0, 0)], .55, mat("teak", (.23, .10, .045), rough=.42, coat=.3)); shoot(nm, (soft.towel_hang() if hung else []) + [r], 26)
+job(lambda: towel_rail("s_towel", True), "s_towel"); job(lambda: towel_rail("s_towel_x", False), "s_towel_x")
 for k in ("wall", "strip", "counter", "shelf"): job(lambda k=k: (reset(), spp(24), getattr(env, k)()), "env_" + k)
 
 if __name__ == "__main__":

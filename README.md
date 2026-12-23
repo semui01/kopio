@@ -34,6 +34,7 @@ npm test                 # naming rules, clues and links, over every possible or
 
 # in a real browser (these need Playwright)
 node tests/e2e.mjs       # plays whole orders, one clue at a time
+node tests/shelf.mjs     # picks up everything by hand; the plate, tin or rail that held it must stay where it was
 node tests/friend.mjs    # drinks and eats what a friend sent, on a computer and a phone; checks the counter is clear after serving
 node tests/sound.mjs     # listens to the audio: silence once you stop pouring, the right music in the right place, clean loops, working switches
 ```

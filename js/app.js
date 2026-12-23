@@ -19,7 +19,7 @@ const GROUPS = [
   { id: 'finish', tab: 'Stir', items: [['spoon', 'Teaspoon'], ['jug', 'Pulling mug'], ['towel', 'Towel']] },
   { id: 'sides', tab: 'Food', items: [['toast', 'Kaya toast'], ['eggs', 'Soft eggs']] },
 ];
-const KEEP = ['condensed', 'sugar', 'milo', 'ice', 'spoon'];   // the tin stays on the shelf when you take its spoon
+const KEEP = ['condensed', 'sugar', 'milo', 'ice', 'spoon', 'butter', 'ginger', 'towel'];   // what held it stays on the shelf when you take it: the tin, the bowl, the plate, the rail
 
 const art = new Art(), sound = new Sound(), music = new Music(sound), items = {};
 let letTools; const toolsNeeded = new Promise((r) => { letTools = r; });   // a friend's music goes ahead of the stall's tools, unless they are needed now
@@ -50,7 +50,7 @@ const stage = new Stage({ canvas: $('hand'), art, sound, hooks: {
 stage.calm = calm; if (store.get('brewed', false)) stage.brewed = true;
 
 function slot(id) {
-  const i = items[id]; if (!i) return null; const lost = () => { const r = i.btn.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 20, s: 6 }; }, img = i.btn.classList.contains('gone') && i.b ? i.b : i.a, r = img.getBoundingClientRect(), m = art.meta['s_' + id + (img === i.b ? '_x' : '')]; if (!m) return lost(); const q = i.a.getBoundingClientRect(), box = r.width ? r : q.width ? q : i.btn.getBoundingClientRect(), k = box.width / m.w; return { x: box.left + m.ox * k, y: box.top + m.oy * k, s: k * m.ppu };
+  const i = items[id]; if (!i) return null; const lost = () => { const r = i.btn.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 20, s: 6 }; }, r = i.a.getBoundingClientRect(), m = art.meta['s_' + id]; if (!m) return lost(); const box = r.width ? r : i.btn.getBoundingClientRect(), k = box.width / m.w; return { x: box.left + m.ox * k, y: box.top + m.oy * k, s: k * m.ppu };
 }
 
 // ------------------------------------------------------------------ talking
@@ -223,14 +223,14 @@ function buildShelves() {
     const sec = el('section', { className: 'group', ariaLabel: g.tab }); sec.dataset.g = g.id; let sum = 0, tall = 0;
     for (const [id, name] of g.items) {
       const [w, h] = size('s_' + id), keep = KEEP.includes(id), a = el('img', { className: 'a', loading: table ? 'lazy' : 'eager', src: `assets/s_${id}.webp`, alt: '', draggable: false }), pic = el('span', { className: 'pic' }, a); let b = null; a.style.cssText = `--w:${w.toFixed(2)};--h:${h.toFixed(2)}`; a.width = Math.round(w * 10); a.height = Math.round(h * 10);
-      if (keep) { b = el('img', { className: 'b', loading: table ? 'lazy' : 'eager', src: `assets/s_${id}_x.webp`, alt: '', draggable: false }); const [w2, h2] = size(`s_${id}_x`); b.style.cssText = `--w:${w2.toFixed(2)};--h:${h2.toFixed(2)};--k:calc(var(--kk, 1px))`; pic.append(b); }
+      if (keep) { b = el('img', { className: 'b', loading: table ? 'lazy' : 'eager', src: `assets/s_${id}_x.webp`, alt: '', draggable: false }); const [w2, h2] = size(`s_${id}_x`), m = art.meta['s_' + id], x = art.meta[`s_${id}_x`], low = (q) => (q.h - q.oy) / q.ppu; b.style.cssText = `--w:${w2.toFixed(3)};--h:${h2.toFixed(3)};--k:var(--kk, 1px);--dx:${(m.ox / m.ppu - x.ox / x.ppu).toFixed(3)};--dy:${(low(m) - low(x)).toFixed(3)}`; pic.append(b); }
       const btn = el('button', { className: 'item' + (keep ? ' keep' : '') }, pic, el('span', { className: 'tag', textContent: name })); btn.dataset.id = id; btn.setAttribute('aria-label', `${name}. Drag to use, or press to do one measure.`); items[id] = { btn, a, b, group: g.id }; sec.append(btn); sum += w + 1.4; tall = Math.max(tall, h);
     } requestAnimationFrame(() => sec.style.setProperty('--x', sec.offsetLeft + 'px')); sec.style.setProperty('--sum', sum.toFixed(1)); sec.style.setProperty('--tallest', tall.toFixed(1)); return sec;
   }));
   $('rack').addEventListener('scroll', markTab, { passive: true }); markTab(); matchVariants();
 }
-/** The tin without its spoon must be drawn at the same scale as the tin with it. */
-function matchVariants() { for (const [id, i] of Object.entries(items)) if (i.b) { const gone = i.btn.classList.contains('gone'); i.btn.classList.remove('gone'); const m = art.meta['s_' + id], w = i.a.getBoundingClientRect().width; if (m && w) i.b.style.setProperty('--kk', w / (m.w / m.ppu) + 'px'); if (gone) i.btn.classList.add('gone'); } }
+/** What stays behind is drawn at the same scale and in the same spot as before, so nothing on the shelf moves when you take something. */
+function matchVariants() { for (const [id, i] of Object.entries(items)) if (i.b) { const m = art.meta['s_' + id], w = i.a.getBoundingClientRect().width; if (m && w) i.b.style.setProperty('--kk', w / (m.w / m.ppu) + 'px'); } }
 function toGroup(id) { const g = $('rack').querySelector(`[data-g=${id}]`); if (g && !wide.matches) $('rack').scrollTo({ left: g.offsetLeft - 4, behavior: calm ? 'auto' : 'smooth' }); }
 function markTab() { const r = $('rack'), mid = r.scrollLeft + 60, end = r.scrollLeft + r.clientWidth > r.scrollWidth - 4; let cur = GROUPS[0].id; for (const g of r.children) if (g.offsetLeft <= mid) cur = g.dataset.g; if (end) cur = GROUPS.at(-1).id; for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.g === cur); }
 

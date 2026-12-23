@@ -169,12 +169,13 @@ def ice_bucket():
 # ---------------------------------------------------------------- butter, ginger
 BUTTER = lambda: mat("butter", (.96, .78, .30), rough=.32, sss=.45, sss_r=(1, .7, .25), sss_scale=.5, coat=.15)
 def butter_pat(): o = box("pat", (3.0, 2.7, .95), (0, 0, .48), BUTTER(), .12); subdiv(o, 2); noise(o, .06, .9); return o
-def butter_dish():
+def butter_dish(slab=True):
+    """slab: with the loose slice you pick up, or without it."""
     foil = steel("foil", .28, (.86, .66, .26)); add_bump(foil, 1.6, .9, 5, .25)
     parts = list(saucer().children)
     b = box("block", (7.4, 4.6, 3.6), (.4, .3, 2.9), BUTTER(), .14); subdiv(b, 2); noise(b, .07, 1.2); parts.append(b)
     f = box("foilw", (4.6, 4.95, 3.9), (2.2, .3, 2.95), foil, .1); subdiv(f, 4, True); noise(f, .22, .7, seed=4); parts.append(f)
-    p = butter_pat(); p.location = (-4.3, -.7, 1.7); p.rotation_euler = (.05, -.28, .35); parts.append(p)
+    if slab: p = butter_pat(); p.location = (-4.3, -.7, 1.7); p.rotation_euler = (.05, -.28, .35); parts.append(p)
     return parts
 
 def ginger_mat():
@@ -194,12 +195,14 @@ def ginger_slice(seed=0):
     W = [((rad(6.2832 * i / n) + .05) * math.cos(6.2832 * i / n), (rad(6.2832 * i / n) + .05) * 1.05 * math.sin(6.2832 * i / n), z) for z in (-.01, .29) for i in range(n)]
     side = mesh("gk", W, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], ginger_mat())
     return group("gsl", [top, side])
-def ginger_pile():
+def ginger_pile(taken=()):
+    """taken: numbers of the slices that are no longer there."""
     r = random.Random(5); parts = list(saucer().children)
     root = tube("root", [(-1.6, 2.2, 2.6), (.4, 1.6, 3.1), (2.6, 1.8, 2.7), (4.6, 1.0, 2.8)], 1.25, ginger_mat(), radii=[.75, 1.15, 1.0, .7]); subdiv(root, 1); noise(root, .8, 1.6); parts.append(root)
     k = tube("knob", [(1.2, 1.6, 3.2), (1.5, 2.4, 4.3), (1.2, 2.9, 5.2)], .95, ginger_mat(), radii=[1, .95, .7]); subdiv(k, 1); noise(k, .5, 1.3, seed=2); parts.append(k)
     for i, (x, y, z, rx, ry) in enumerate(((-3.0, -1.6, 1.5, .08, -.10), (-1.0, -2.5, 1.55, .25, .05), (1.4, -2.0, 1.6, .2, .1), (-1.9, -.6, 1.95, .1, .2), (3.2, -1.3, 1.5, .15, .22))):
-        g = ginger_slice(i); g.location = (x, y, z); g.rotation_euler = (rx, ry, r.uniform(0, 6)); parts.append(g)
+        turn = r.uniform(0, 6)
+        if i not in taken: g = ginger_slice(i); g.location = (x, y, z); g.rotation_euler = (rx, ry, turn); parts.append(g)
     return parts
 def ginger_hand():
     out = []
