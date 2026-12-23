@@ -60,7 +60,7 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: no
 .main { position: absolute; right: 12px; bottom: calc(var(--deck, 160px) + var(--strip) / 2 - 22px); min-height: 48px; padding: 0 26px; border-radius: 25px; background: linear-gradient(#e03443, #b81727); color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 3px 0 #7d0c18, 0 7px 14px rgba(60, 5, 10, .35), inset 0 1px 0 rgba(255, 255, 255, .4); }
 .main:active { transform: translateY(2px); box-shadow: 0 1px 0 #7d0c18, 0 3px 8px rgba(60, 5, 10, .35); } .main.quiet { background: linear-gradient(#17705a, #0c4a3a); box-shadow: 0 3px 0 #06301f, 0 7px 14px rgba(5, 40, 25, .35), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .again { position: absolute; left: 12px; bottom: calc(var(--deck, 160px) + var(--strip) + 9px); }
-.gauge { position: absolute; left: 14px; bottom: 68px; height: calc(var(--S) * 10.4); width: 82px; z-index: 0; pointer-events: none; }
+.gauge { position: absolute; left: 14px; bottom: calc(var(--deck, 160px) + var(--strip) + 68px); height: calc(var(--S) * 10.4); width: 82px; pointer-events: none; }
 .tube { position: absolute; left: 0; top: 0; bottom: 0; width: 13px; border-radius: 7px; background: rgba(255, 253, 244, .82); box-shadow: inset 0 0 0 1.5px rgba(20, 35, 29, .55), 0 1px 3px rgba(10, 40, 30, .3); overflow: hidden; }
 .fill { position: absolute; inset: auto 0 0; display: flex; flex-direction: column-reverse; } .fill span { display: block; width: 100%; }
 .aim { position: absolute; left: 0; right: 0; border-block: 2px solid var(--red); background: rgba(200, 32, 47, .30); }
@@ -90,7 +90,7 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: no
   :root { --deck: 0px; } .stall { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 40%); padding-right: env(safe-area-inset-right); }
   .stage { grid-area: 1 / 1 / 4 / 2; margin-bottom: var(--strip); } .bar { grid-area: 1 / 2; padding: 6px 10px 2px; } .top { grid-area: 2 / 2; padding: 0 10px; } .deck { grid-area: 3 / 2; margin: 8px 0 0; align-self: end; } .lights { --fs: 24px; } .chit { padding: 7px 12px 11px; } #say { font-size: 15px; } .logo { display: none; } .modes { margin-left: 0; }
   .item { width: 80px; } .item .pic { height: 70px; } .item img { --k: min(76px / var(--w), 70px / var(--h)); } .tabs button { min-height: 34px; font-size: 14px; } .rack { padding-block: 2px 5px; }
-  .main { right: calc(40% + 12px); bottom: 6px; } .again { bottom: calc(var(--strip) + 8px); } .gauge { bottom: 56px; } .poster { max-width: min(48%, 78dvh); }
+  .main { right: calc(40% + 12px); bottom: 6px; } .again { bottom: calc(var(--strip) + 8px); } .gauge { bottom: calc(var(--strip) + 60px); } .poster { max-width: min(48%, 78dvh); }
 }
 
 /* ------------------------------------------------ desktop: a stall front you stand behind */
@@ -112,7 +112,7 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: no
   .item:hover .a { transform: translateY(-4px); } .item .tag { margin: 0; height: 24px; line-height: 21px; padding: 0 9px; border-radius: 4px; background: var(--paper); color: var(--ink); font-size: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transform: translateY(-1px); z-index: 1; } .item .pic { margin-bottom: 1px; }
   .item.glow .tag { background: var(--yellow); color: var(--ink); }
   .main { left: 50%; right: auto; bottom: calc(var(--strip) / 2 - 27px); transform: translateX(-50%); min-height: 58px; padding: 0 44px; border-radius: 29px; font-size: 21px; white-space: nowrap; } .main:active { transform: translate(-50%, 2px); }
-  .again { left: calc(50% - var(--sw, 500px) / 2 + 4px); bottom: calc(var(--strip) + 18px); } .gauge { left: 4px; bottom: calc(var(--S) * 5.4); height: calc(var(--S) * 10.5); } .tube { width: 16px; } #marks { left: 21px; } #marks span { font-size: 14px; }
+  .again { left: calc(50% - var(--sw, 500px) / 2 + 4px); bottom: calc(var(--strip) + 18px); } .gauge { left: calc(50% - var(--sw, 500px) / 2 + 4px); bottom: calc(var(--strip) + var(--S) * 5.4); height: calc(var(--S) * 10.5); } .tube { width: 16px; } #marks { left: 21px; } #marks span { font-size: 14px; }
 }
 @media (min-width: 900px) and (min-height: 520px) and (max-height: 700px) { .lights { --fs: 38px; } #say { font-size: 16px; } .chit { padding: 9px 14px 13px; } .item .tag { font-size: 13px; height: 21px; line-height: 19px; } }
 

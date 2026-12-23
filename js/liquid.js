@@ -132,11 +132,12 @@ export class Painter {
   }
   /** Surface disc, already squashed to an ellipse. gleam 0..1 fades the window reflection. */
   paintTop(skin, { k, t, condShare, froth = 0, rippleT = 0, ripple = 0, clear, tilt = 0, reuse = false }) {
-    if (reuse && this.topDone) return; this.topDone = true; this.prepare(k, t); const px = this.timg.data;
+    if (reuse && this.topDone) return; this.topDone = true; this.prepare(k, t); const px = this.timg.data, deep = through(k, t, 4.1), glow = [toS(deep[0] * 0.62), toS(deep[1] * 0.62), toS(deep[2] * 0.6)];   // looking down into clear tea, the light comes back amber
     for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) {
       const x = ((i + 0.5) / SW) * 2 - 1, y = ((j + 0.5) / SH) * 2 - 1, r2 = x * x + y * y, o = (j * SW + i) * 4; if (r2 > 1.02) { px[o + 3] = 0; continue; }
       const gx = (x * 0.5 + 0.5) * TN - 0.5, gy = (y * 0.5 + 0.5) * TN - 0.5, m = clamp(skin.at(skin.m, gx, gy)), f = clamp(skin.at(skin.f, gx, gy)), li = Math.round(m ** 0.625 * 255) * 3, rad = Math.sqrt(r2);
       let r = lerp(this.lut[li], this.lutC[li], condShare), g = lerp(this.lut[li + 1], this.lutC[li + 1], condShare), b = lerp(this.lut[li + 2], this.lutC[li + 2], condShare);
+      const see = clamp(1 - m * 26) * clear; if (see > 0) { r = lerp(r, Math.max(r, glow[0]), see); g = lerp(g, Math.max(g, glow[1]), see); b = lerp(b, Math.max(b, glow[2]), see); }
       const thin = clamp((rad - 0.90) / 0.10); if (thin > 0) { const q = thin * 0.55; r = lerp(r, r * 0.6 + 92, q * (0.35 + 0.65 * clear)); g = lerp(g, g * 0.7 + 42, q * (0.35 + 0.65 * clear)); b = lerp(b, b * 0.8 + 14, q * (0.35 + 0.65 * clear)); }
       let L = 0.90 + 0.16 * clamp(-x * 0.55 - y * 0.35 + 0.35) - 0.16 * clamp((y - 0.55) * 1.6);
       const wob = ripple * 0.10 * Math.sin(rad * 24 - rippleT * 15), gu = x + 0.10 * y + wob * 0.6 + tilt * 0.8, gv = y + wob;
