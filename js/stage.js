@@ -30,6 +30,7 @@ export const TOOLS = {
   jug: { kind: 'jug', fam: 'jug', key: 'back', start: 30, pour: 68, rate: 0.85, width: 0.85, vx: 20, vy: 6, mouse: [10.5, 3.2], touch: [5.6, 4.6] },
   condensed: { kind: 'dose', fam: 'spoon', full: 'spoonmilk', what: 'cond', tip: 60, time: 0.95, mouse: [11, -0.8], touch: [8.2, 1.2], from: [1.0, 11.5, 56] },
   sugar: { kind: 'dose', fam: 'spoon', full: 'spoonsugar', what: 'sugar', tip: 52, time: 0.55, mouse: [11, -0.8], touch: [8.2, 1.2], from: [1.6, 9.5, 48] },
+  milo: { kind: 'dose', fam: 'spoon', full: 'spoonmalt', what: 'milo', tip: 54, time: 0.65, mouse: [11, -0.8], touch: [8.2, 1.2], from: [1.0, 13.4, 56] },
   ice: { kind: 'scoop', fam: 'scoop', tip: 44, mouse: [11.5, -1.6], touch: [8.8, 0.6], from: [-2.4, 7.0, 38] },
   spoon: { kind: 'stir', fam: 'spoon', mouse: [5.2, -9.4], touch: [4.2, -6.2], from: [0, 2.4, 78] },
   butter: { kind: 'drop', sprite: 'butterpat', mouse: [0, 0.4], touch: [0, 3.0], from: [-4.3, 2.4, 0] },
@@ -38,6 +39,8 @@ export const TOOLS = {
   cup: { kind: 'vessel', mouse: [0, -3.4], touch: [0, -1.6] }, mug: { kind: 'vessel', mouse: [0, -4], touch: [0, -2] }, tall: { kind: 'vessel', mouse: [0, -6], touch: [0, -3] }, bag: { kind: 'vessel', mouse: [0, -6], touch: [0, -3] },
   toast: { kind: 'side', sprite: 'toast', mouse: [0, -2], touch: [0, 0.6] }, eggs: { kind: 'side', sprite: 'eggs', mouse: [0, -1.5], touch: [0, 0.6] },
 };
+/** How many bites until it is gone. Each bite has its own picture. */
+export const BITES = { toast: 5, eggs: 4 };
 const SCOOP_CUBES = [[-5.3, 1.2], [-4.6, -0.55], [-3.3, 1.35], [-2.0, -0.5], [-1.1, 1.0]], SCOOP_TIP = [-6.2, -1.4];
 
 const blob = (rgb, stops) => { let c; return () => { if (!c) { c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, a] of stops) r.addColorStop(o, `rgba(${rgb},${a})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); } return c; }; };
@@ -54,17 +57,19 @@ function silhouette(ctx, V, x, y, S, zb, zt, skew = 0) {
 
 export function drawVessel(ctx, art, x, y, S, st, { inside = null, shadow = 1 } = {}) {
   const V = VESSELS[st.type], py = (z) => y - z * CE * S, lift = st.lift || 0, m = st.mix, q = concentrations(m), milk = q.e + q.c;
-  const clear = clamp(1 - milk * 22), wet = st.level > V.z0 + 0.03 && volume(m) > 0.004, tie = st.tie || 0;
+  const clear = clamp(1 - milk * 22 - q.ml * 14), wet = st.level > V.z0 + 0.03 && volume(m) > 0.004, tie = st.tie || 0;
   if (shadow) art.draw(ctx, V.shadow, x + lift * S * 0.35, y + lift * S * CE, S * (1 + lift * 0.012), { alpha: shadow * (V.opaque ? 0.85 : 0.5) / (1 + lift * 0.28) });
-  if (V.opaque) for (const n of V.body) art.draw(ctx, n, x, y, S);
+  if (V.opaque && (lift > 0.02 || st.tip) && st.home !== undefined) art.draw(ctx, 'saucer', x, st.home, S);
+  if (st.tip) { ctx.save(); ctx.translate(x, y - 3.4 * S); ctx.rotate(st.tip); ctx.translate(-x, -(y - 3.4 * S)); }
+  if (V.opaque) for (const n of V.body) if (n !== 'saucer' || !(st.home !== undefined && (lift > 0.02 || st.tip))) art.draw(ctx, n, x, y, S);
   ctx.save();
   if (V.opaque) { ctx.beginPath(); ctx.ellipse(x, py(V.rim.z), V.rim.r * S, V.rim.r * SE * S, 0, 0, TAU); ctx.clip(); } else { silhouette(ctx, V, x, y, S, V.z0, Math.max(V.rim.z, st.level + 0.01)); ctx.clip(); }
   if (wet) {
-    const r = V.r(st.level), yl = py(st.level), rx = r * S, ry = r * SE * V.squash * S, skew = Math.tan(st.slosh || 0), op = clamp(milk * 9);
+    const r = V.r(st.level), yl = py(st.level), rx = r * S, ry = r * SE * V.squash * S, skew = Math.tan(clamp((st.slosh || 0) - (st.tip || 0), -0.3, 0.3)), op = clamp(milk * 9 + q.ml * 1.3);
     st.fluid.height = V.brim - V.z0;
     if (!V.opaque) {
       ctx.save(); silhouette(ctx, V, x, y, S, V.z0, st.level, skew); ctx.clip();
-      const tot = st.painter.paintBody(st.fluid, { k: q.k, t: q.t, level: st.level - V.z0, depth: (st.level - V.z0) * CE + 1.1, radius: V.max, rTop: r, squash: V.squash, froth: (st.froth || 0) * 0.9, clear, reuse: st.reuse === 1 || st.reuse === 3 });
+      const tot = st.painter.paintBody(st.fluid, { k: q.k, t: q.t, ml: q.ml, level: st.level - V.z0, depth: (st.level - V.z0) * CE + 1.1, radius: V.max, rTop: r, squash: V.squash, froth: (st.froth || 0) * 0.9, clear, reuse: st.reuse === 1 || st.reuse === 3 });
       ctx.save(); ctx.translate(x, yl); ctx.transform(1, skew, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(st.painter.body, -V.max * S, 0, 2 * V.max * S, tot * S); ctx.restore();
       if (art.has(st.type + '_full')) { ctx.globalCompositeOperation = 'screen'; art.draw(ctx, st.type + '_full', x, y, S); ctx.globalCompositeOperation = 'source-over'; }
       if (V.shade) { ctx.globalCompositeOperation = 'multiply'; art.draw(ctx, V.shade, x, y, S, { alpha: 0.78 }); ctx.globalCompositeOperation = 'source-over'; }
@@ -72,15 +77,17 @@ export function drawVessel(ctx, art, x, y, S, st, { inside = null, shadow = 1 } 
       if (st.straw) straw(ctx, art, V, x, y, S, 0.16 * (1 - op), yl, true);
       ctx.restore();
     }
-    st.painter.paintTop(st.skin, { k: q.k, t: q.t, condShare: milk > 0 ? q.c / milk : 0, froth: st.froth || 0, ripple: st.ripple || 0, rippleT: st.time || 0, clear, tilt: st.slosh || 0, reuse: st.reuse === 2 || st.reuse === 3 });
+    st.painter.paintTop(st.skin, { k: q.k, t: q.t, ml: q.ml, condShare: milk > 0 ? q.c / milk : 0, froth: st.froth || 0, ripple: st.ripple || 0, rippleT: st.time || 0, clear, tilt: st.slosh || 0, reuse: st.reuse === 2 || st.reuse === 3 });
     ctx.save(); ctx.translate(x, yl); ctx.transform(1, skew, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(st.painter.top, -rx, -ry, rx * 2, ry * 2);
     ctx.lineWidth = Math.max(1, S * 0.07); ctx.strokeStyle = `rgba(255,236,205,${0.22 + 0.2 * op})`; ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.985, ry * 0.975, 0, 0.1, Math.PI - 0.1); ctx.stroke();
     if (V.opaque) { const g = ctx.createRadialGradient(rx * 0.18, ry * 0.4, ry * 0.4, 0, 0, rx); g.addColorStop(0, 'rgba(20,8,2,0)'); g.addColorStop(0.72, 'rgba(20,8,2,0)'); g.addColorStop(1, 'rgba(20,8,2,.34)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill(); }
     for (const b of st.bubbles || []) { const bx = Math.cos(b.a) * b.q * rx * 0.95, by = Math.sin(b.a) * b.q * ry * 0.93, br = b.r * S, al = clamp(b.life) * 0.8; ctx.fillStyle = `rgba(255,240,214,${0.16 * al})`; ctx.strokeStyle = `rgba(255,238,210,${0.62 * al})`; ctx.lineWidth = Math.max(0.6, S * 0.03); ctx.beginPath(); ctx.ellipse(bx, by, br, br * 0.72, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = `rgba(255,255,255,${0.8 * al})`; ctx.fillRect(bx - br * 0.45, by - br * 0.4, Math.max(1, br * 0.35), Math.max(1, br * 0.25)); }
     ctx.restore();
+    if (m.milo > 0 && m.mixed < 0.8) for (let i = 0; i < 9; i++) { const a = i * 2.4 + (st.time || 0) * 0.05, q2 = 0.25 + 0.68 * ((i * 0.37) % 1), k = (0.16 + 0.13 * ((i * 0.61) % 1)) * S * Math.min(1.2, Math.sqrt(m.milo / 2)); art.draw(ctx, 'mound', x + Math.cos(a) * q2 * rx * 0.88, yl + Math.sin(a) * q2 * ry * 0.85, k * r / 3.6, { alpha: clamp(1.15 - m.mixed / 0.8), sy: 0.7 }); }   // powder floats until you stir it in
     if (inside) inside(ctx);
     if (st.straw && !st.tie) straw(ctx, art, V, x, y, S, 1, yl, false);
     for (const c of [...(st.cubes || [])].sort((a, b) => a.d - b.d)) if (c.z + 1.15 > st.level) { ctx.save(); const wy = yl + c.d * ry * 0.5; ctx.beginPath(); ctx.rect(x - rx * 1.3, y - S * 60, rx * 2.6, wy - (y - S * 60)); ctx.clip(); art.draw(ctx, 'ice', x + c.x * S, py(c.z) + c.d * ry * 0.5, S * c.s, { frame: art.meta.ice?.frames[c.i], rot: c.a }); ctx.restore(); }
+    if (m.dust > 0.05) { const up = (st.cubes || []).length ? 0.75 : 0.05, k = Math.min(1.12, Math.sqrt(m.dust)) * S * (r * 0.93) / 2.75; art.draw(ctx, 'mound', x, py(st.level + up) + ry * 0.30, k, { sy: 0.7 + 0.45 * Math.min(1, m.dust) }); }   // the Dinosaur's hill
     for (const f of st.floats || []) if (f.k > 0.02) {
       const fx = x + f.x * S, fy = yl + f.d * ry * 0.6, s = S * f.k; ctx.save(); ctx.beginPath(); ctx.rect(fx - 4 * S, fy - 5 * S, 8 * S, 5 * S + 0.12 * S); ctx.clip();
       art.draw(ctx, f.kind === 'butter' ? 'butterpat' : 'gingerbits', fx, fy + (f.kind === 'butter' ? 0.55 : 1.05) * s, s * (f.kind === 'butter' ? 0.72 : 0.78), { rot: f.a }); ctx.restore();
@@ -88,11 +95,13 @@ export function drawVessel(ctx, art, x, y, S, st, { inside = null, shadow = 1 } 
     }
     for (const o of st.oil || []) { ctx.fillStyle = `rgba(255,210,96,${0.34 * o.k})`; ctx.strokeStyle = `rgba(255,236,170,${0.5 * o.k})`; ctx.lineWidth = Math.max(0.6, S * 0.03); ctx.beginPath(); ctx.ellipse(x + o.x * rx * 0.85, yl + o.d * ry * 0.85, o.r * S, o.r * S * 0.5, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
   } else {
+    if (m.milo > 0) art.draw(ctx, 'mound', x, py(V.z0 + 0.05), S * 0.78 * Math.sqrt(Math.min(4, m.milo) / 2) * Math.min(1, V.r(V.z0 + 0.6) / 3), {});
     if (m.sugar > 0 || (m.ginger && !wet)) { const b = V.z0 + 0.1; if (!V.opaque && m.sugar > 0) { ctx.fillStyle = 'rgba(250,248,240,.95)'; ctx.beginPath(); ctx.ellipse(x, py(b), 1.25 * S * Math.sqrt(m.sugar), 0.5 * S * Math.sqrt(m.sugar), 0, 0, TAU); ctx.fill(); } }
     for (const f of st.floats || []) art.draw(ctx, f.kind === 'butter' ? 'butterpat' : 'gingerbits', x + f.x * S, py(V.z0 + 0.4), S * 0.75, { rot: f.a });
     for (const c of st.cubes || []) art.draw(ctx, 'ice', x + c.x * S, py(c.z) + c.d * S * 0.6, S * c.s, { frame: art.meta.ice?.frames[c.i], rot: c.a });
     if (inside) inside(ctx);
   }
+  if (st.stain > st.level + 0.3) { const r = V.r(st.stain) * S, yy = py(st.stain); ctx.strokeStyle = 'rgba(112,66,34,.34)'; ctx.lineWidth = Math.max(1, S * 0.10); ctx.beginPath(); ctx.ellipse(x, yy, r * 0.985, r * SE * V.squash * 0.985, 0, Math.PI, TAU); ctx.stroke(); }   // tide mark left by what you drank
   ctx.restore();
   if (!V.opaque) {
     if (st.type === 'bag') { const o = 1 - clamp((tie - 0.35) / 0.4), c = clamp((tie - 0.3) / 0.4); if (o > 0) art.draw(ctx, 'bag_open', x, y, S, { alpha: o }); if (c > 0) { if (st.straw) straw(ctx, art, V, x, y, S, c, 0, false); art.draw(ctx, 'bag_tied', x, y, S, { alpha: c }); } }
@@ -104,6 +113,7 @@ export function drawVessel(ctx, art, x, y, S, st, { inside = null, shadow = 1 } 
       } else art.draw(ctx, V.body[0], x, y, S);
     }
   }
+  if (st.tip) ctx.restore();
 }
 function straw(ctx, art, V, x, y, S, alpha, waterY, under) {
   ctx.save(); if (V === VESSELS.bag) { art.draw(ctx, 'straw', x + 0.9 * S, y - 9.6 * CE * S, S * 0.62, { rot: 0.24, alpha }); ctx.restore(); return; }
@@ -117,10 +127,16 @@ export class Stage {
     this.fluid = new Fluid(); this.skin = new Skin(); this.painter = new Painter(); this.brewed = false; this.reset();
   }
   reset() {
-    Object.assign(this, { mix: blankMix(), cup: null, level: 0, froth: 0, cubes: [], floats: [], oil: [], parcels: [], bits: [], spills: [], bubbles: [], steam: [], tool: null, homing: [], script: null, tie: 0, pull: null, carry: null, ripple: 0, blend: 0, held: 0, sides: [], still: 0, pulls: 0, dirty: true, served: false });
+    Object.assign(this, { mix: blankMix(), cup: null, level: 0, froth: 0, cubes: [], floats: [], oil: [], parcels: [], bits: [], spills: [], bubbles: [], steam: [], tool: null, homing: [], script: null, tie: 0, pull: null, carry: null, ripple: 0, blend: 0, held: 0, sides: [], still: 0, pulls: 0, dirty: true, served: false, table: null, sip: null, chew: null, leaving: null, stain: 0 });
+    this.sound?.hush();
     this.fluid.reset(); this.skin.reset(); this.painter.bodyDone = 0; this.painter.topDone = false;
   }
-  layout(o) { const dx = o.cx - this.cx; Object.assign(this, o); const c = this.canvas, w = Math.round(o.W * o.dpr), h = Math.round(o.H * o.dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (this.cup) this.cup.x += dx; for (const s of this.sides) s.x += dx; this.spills = []; }
+  /** Where the counter is and how big things are (S = px per cm). Whatever is on the counter moves and scales with it. */
+  layout(o) {
+    const k = o.S / (this.S || o.S), fx = this.cx ?? o.cx, fy = this.baseY ?? o.baseY, at = (p) => { p.x = o.cx + (p.x - fx) * k; p.y = o.baseY + (p.y - fy) * k; if (p.floor) p.floor = o.baseY + (p.floor - fy) * k; }; Object.assign(this, o);
+    const c = this.canvas, w = Math.round(o.W * o.dpr), h = Math.round(o.H * o.dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    if (this.cup) this.cup.x = o.cx + (this.cup.x - fx) * k; for (const a of [this.spills, this.bits, this.parcels, this.steam]) a.forEach(at); if (this.table) this.setFood(); else this.sides.forEach(at);
+  }
   get V() { return this.cup ? VESSELS[this.cup.type] : null; }
   cupY() { return this.baseY - (this.cup?.lift || 0) * this.S; }
   mouth() { const V = this.V; return { x: this.cup.x, y: this.cupY() - V.rim.z * CE * this.S, r: V.rim.r * this.S }; }
@@ -128,8 +144,39 @@ export class Stage {
   iceVol() { return this.cubes.length * ICE_VOL * clamp(volume(this.mix) / 0.25); }
   /** 0 paint everything, 1 keep the body, 2 keep the surface, 3 keep both. Slow phones alternate; a drink at rest is left alone. */
   reuse() { if (this.still > 9.5 && this.ripple < 0.01 && Math.abs(this.cup.slosh) < 0.002 && !this.tool?.dip) return 3; return this.slow ? 1 + ((this.frames = (this.frames || 0) + 1) & 1) : 0; }
-  view() { return { type: this.cup.type, lift: this.cup.lift, level: this.level, mix: this.mix, fluid: this.fluid, skin: this.skin, painter: this.painter, cubes: this.cubes, floats: this.floats, oil: this.oil, froth: this.froth, slosh: this.cup.slosh, ripple: this.ripple, bubbles: this.bubbles, tie: this.tie, time: this.time, reuse: this.reuse(), straw: this.served && (this.mix.ice > 2 || this.cup.type === 'bag') }; }
+  /** A frozen, independent copy of the drink, so the counter can be wiped while the poster keeps the picture. */
+  snapshot() { const v = this.view(), each = (a) => a.map((x) => ({ ...x })); return { ...v, mix: { ...this.mix }, fluid: this.fluid.copy(), skin: this.skin.copy(), painter: new Painter(), cubes: each(this.cubes), floats: each(this.floats), oil: each(this.oil), bubbles: each(this.bubbles), lift: 0, slosh: 0, tip: 0, reuse: 0, ripple: 0 }; }
+  view() { return { type: this.cup.type, lift: this.cup.lift, level: this.level, mix: this.mix, fluid: this.fluid, skin: this.skin, painter: this.painter, cubes: this.cubes, floats: this.floats, oil: this.oil, froth: this.froth, slosh: this.cup.slosh, ripple: this.ripple, bubbles: this.bubbles, tie: this.tie, time: this.time, tip: this.cup.tip || 0, stain: this.stain, home: this.table ? this.baseY : undefined, reuse: this.reuse(), straw: this.served && (this.mix.ice > 2 || this.cup.type === 'bag') }; }
   touchMix(what) { this.dirty = what || true; this.still = 0; }
+  // ---- the customer's side: a clean table, a drink to finish and food to eat
+  setTable(mix, food = []) {
+    this.reset(); const V = VESSELS[mix.vessel]; this.brew = null; this.mix = { ...mix }; this.served = true; this.tie = mix.tied ? 1 : 0; this.table = { full: volume(mix), food, eaten: false }; this.cup = { type: mix.vessel, x: this.cx, lift: 0, v: 0, slosh: 0, sv: 0, tip: 0 };
+    this.fluid.shape((z) => V.r(lerp(V.z0, V.brim, z)) / V.max); const q = concentrations(mix); this.level = V.levelAt(volume(mix) + mix.ice * ICE_VOL); this.fluid.level((this.level - V.z0) / (V.brim - V.z0)); this.fluid.fill(q.e, q.c); this.skin.m.fill(Math.min(1, q.e + q.c)); this.stain = this.level;
+    for (let i = 0; i < Math.min(5, mix.ice); i++) this.cubes.push({ x: [-1.5, 1.45, -0.05, 1.2, -1.2][i], z: this.level - [-0.05, 0.1, -0.35, 1.9, 2.1][i], d: [-0.5, 0.35, 0.75, -0.5, 0.1][i], vx: 0, vz: 0, a: [0.2, -0.3, 0.5, 0.1, -0.2][i], va: 0, i: i % 6, s: 1.04 });
+    if (mix.butter) this.floats.push({ kind: 'butter', x: -0.7, d: 0.1, k: 0.8, a: 0.1 }); if (mix.ginger) this.floats.push({ kind: 'ginger', x: 0.9, d: 0.3, k: 1, a: -0.1 }); this.froth = mix.pulls >= 2 ? 0.85 : 0; if (!mix.ice) for (let i = 0; i < 14; i++) this.foam(0.6, 0.3); this.setFood();
+  }
+  setFood() { this.sides = this.table.food.map((id) => { const old = this.sides.find((s) => s.id === id), at = this.foodAt?.(id, this.table.food.length) || { x: this.cx, y: this.baseY, s: this.S }; return { id, drop: 0, n: old?.n || 0, nudge: 0, ...at }; }); }
+  get finished() { return !!this.table && this.table.dry && this.sides.every((s) => s.n >= BITES[s.id]); }
+  /** One sip for a click; keeps going while you hold. */
+  startSip() { if (!this.table || this.table.dry) return false; this.sip = { t: this.sip?.t && this.sip.t < 0.2 ? this.sip.t : 0, hold: true, next: 0 }; return true; }
+  endSip() { if (this.sip) this.sip.hold = false; }
+  bite(id) {
+    const f = this.sides.find((s) => s.id === id); if (!f || f.n >= BITES[id]) return false; f.n++; f.nudge = 1; const S = f.s; if (id === 'toast') { this.sound?.crunch(1); for (let i = 0; i < 12; i++) this.bits.push({ type: 'crumb', x: f.x + rnd(0, 4) * S, y: f.y - rnd(2, 4.6) * S, vx: rnd(-14, 22) * S, vy: -rnd(8, 46) * S, in: 2, floor: f.y + rnd(0.2, 2.4) * S, r: rnd(0.07, 0.2), col: rnd() < 0.5 ? '#c98a45' : '#f1dcae' }); } else this.sound?.squish();
+    this.hooks.ate(id, BITES[id] - f.n); if (this.finished) this.hooks.finished(); return true;
+  }
+  stepTable(dt) {
+    const T = this.table, c = this.cup, straw = this.mix.ice > 2 || c.type === 'bag', on = this.sip && (this.sip.hold || this.sip.t < 0.55) && !T.dry; for (const f of this.sides) f.nudge *= Math.exp(-dt * 9);
+    if (on) {
+      const sp = this.sip; sp.t += dt; if ((sp.next -= dt) <= 0) { sp.next = 0.42; this.sound?.sip(straw ? 0.8 : 1); } const m = this.mix, v = volume(m), f = Math.max(0, (v - T.full * 0.34 * dt) / Math.max(v, 1e-6)); for (const k of ['kopi', 'teh', 'water', 'evap', 'cond', 'sugar', 'milo', 'dust']) m[k] *= f; this.froth *= 0.25 + 0.75 * f; this.still = 0; this.ripple = Math.max(this.ripple, 0.3); this.bubbles = this.bubbles.filter(() => rnd() > dt * 0.6);
+      if (volume(m) < T.full * 0.03) { for (const k of ['kopi', 'teh', 'water', 'evap', 'cond', 'sugar', 'milo', 'dust']) m[k] = 0; T.dry = true; this.sip = null; this.froth = 0; this.bubbles = []; if (straw) this.sound?.gurgle(); else this.sound?.clink(0.7, c.type); this.hooks.drank(0); if (this.finished) this.hooks.finished(); } else this.hooks.drank(volume(m) / T.full);
+    } else if (this.sip) this.sip = null;
+    const up = on && !straw ? 1 : 0; c.lift += (up * 2.6 - c.lift) * near(up ? 9 : 11, dt); c.tip = (c.tip || 0) + ((up ? -0.17 : 0) - (c.tip || 0)) * near(9, dt); if (Math.abs(c.tip) < 0.002) c.tip = 0; if (on && straw) c.x = this.cx + Math.sin(this.time * 22) * 0.05 * this.S; else c.x += (this.cx - c.x) * near(10, dt);
+    if (this.chew && (this.chew.t += dt) > 0.55) { this.chew.t = 0; if (!this.bite(this.chew.id)) this.chew = null; }
+  }
+  /** Served: the cup and plates slide off to the customer, then the counter is yours again. */
+  takeAway(done) { if (this.tool) this.release(); this.script = null; this.leaving = { t: 0, done }; }
+  stepLeaving(dt) { const L = this.leaving, v = (L.t += dt) * L.t * 150 * this.S; if (this.cup) this.cup.x += v * dt * 6; for (const s of this.sides) s.x += v * dt * 6; if (L.t > 0.52) { this.leaving = null; L.done(); } }
+
   busy() { return !!(this.tool || this.script || this.parcels.length || this.bits.length || this.carry || this.pull); }
 
   // ---- brewing: the sock sits in the pot until you have dunked it
@@ -141,6 +188,7 @@ export class Stage {
   // ---- picking things up
   /** What is under the finger on the counter itself? */
   pick(x, y) {
+    if (this.table) { for (const f of [...this.sides].reverse()) if (f.n < BITES[f.id] && Math.abs(x - f.x) < 8.4 * f.s && y < f.y + 4.4 * f.s && y > f.y - 7.5 * f.s) return 'bite:' + f.id; const V = this.V; return !this.table.dry && Math.abs(x - this.cup.x) < (V.half + 2) * this.S && y < this.baseY + 4.6 * this.S && y > this.baseY - (V.tall * CE + 5) * this.S ? 'sip' : null; }
     const S = this.S; if (this.brew && !this.brew.leave) { const p = this.brewXY(), B = this.BS; if (Math.abs(x - p.x) < 13 * B && y < p.y + 3 * B && y > p.y - 34 * B) return 'sock'; }
     if (this.cup) {
       const m = this.mouth(), V = this.V; if (this.cup.type === 'bag' && !this.mix.tied && volume(this.mix) > 0.2 && Math.abs(x - m.x) < 6.5 * S && y < m.y + 5 * S && y > m.y - 7 * S) return 'string';
@@ -149,7 +197,7 @@ export class Stage {
     for (const s of this.sides) if (Math.abs(x - s.x) < 7 * S && Math.abs(y - s.y + 1.5 * S) < 5 * S) return 'side:' + s.id; return null;
   }
   grabStage(what, x, y) {
-    this.ptr = { x, y }; if (what === 'sock') { this.brew.grab = { y, y0: this.brew.y }; return true; }
+    this.ptr = { x, y }; if (what === 'sip') return this.startSip(); if (what.startsWith('bite:')) { this.chew = { id: what.slice(5), t: 0 }; return this.bite(this.chew.id); } if (what === 'sock') { this.brew.grab = { y, y0: this.brew.y }; return true; }
     if (what === 'string') { this.pull = { y }; return true; }
     if (what === 'vessel') { this.carry = { dx: this.cup.x - x, y, l0: this.cup.lift }; this.sound?.tap(); return true; }
     if (what.startsWith('side:')) { const i = this.sides.findIndex((s) => s.id === what.slice(5)), s = this.sides[i]; this.sides.splice(i, 1); this.tool = this.makeTool(s.id, { x: s.x, y: s.y, s: this.S }, x, y, false); return true; } return false;
@@ -162,6 +210,7 @@ export class Stage {
   grab(id, slot, x, y, touch) { if (this.tool) this.release(); this.script = null; this.ptr = { x, y }; this.tool = this.makeTool(id, slot, x, y, touch); this.hooks.away(id); this.sound?.pick(TOOLS[id].kind, id); }
   move(x, y) { this.ptr = { x, y }; }
   release() {
+    this.sound?.hush(); if (this.table) { this.endSip(); this.chew = null; return; }
     if (this.brew?.grab) { this.brew.grab = null; return; }
     if (this.pull) { this.pull = null; if (!this.mix.tied) this.sound?.tap(); return; }
     if (this.carry) { this.carry = null; if (this.cup) this.cup.v = 0; return; }
@@ -201,7 +250,7 @@ export class Stage {
   // ---- one tick
   update(dt) {
     this.time += dt; if (this.script) { const r = this.script.next(dt); if (r.done) this.script = null; }
-    if (this.brew) this.stepBrew(dt); if (this.cup) this.stepCup(dt); if (this.tool) this.stepTool(this.tool, dt); this.stepStream(dt); this.stepBits(dt); this.stepDrink(dt); this.stepHoming(dt); this.stepAir(dt);
+    if (this.brew) this.stepBrew(dt); if (this.table) this.stepTable(dt); else if (this.cup) this.stepCup(dt); if (this.tool) this.stepTool(this.tool, dt); this.stepStream(dt); this.stepBits(dt); this.stepDrink(dt); this.stepHoming(dt); this.stepAir(dt); if (this.leaving) this.stepLeaving(dt);
     if (this.dirty) { const w = this.dirty; this.dirty = false; this.hooks.change(this.mix, w); }
   }
   stepBrew(dt) {
@@ -246,9 +295,9 @@ export class Stage {
   tipSpoon(t, dt, go, m, x) {
     const d = t.d, S = this.S, milk = d.what === 'cond', dump = t.load > 0 && (go || t.dumping); t.ax += ((go ? clamp(m.x + 0.9 * S - x, -m.r * 2.2, m.r * 2.2) * 0.85 : 0) - t.ax) * near(7, dt); t.th += ((dump ? d.tip : t.load > 0 ? 2 : 14) - t.th) * near(dump ? 6 : 8, dt);
     if (dump && t.th > d.tip * 0.62) {
-      if (!t.dumping) { t.dumping = true; t.seg = Math.random(); if (!milk) this.sound?.sugar(); } const dl = Math.min(t.load, dt / d.time); t.load -= dl;
+      if (!t.dumping) { t.dumping = true; t.seg = Math.random(); if (!milk) d.what === 'milo' ? this.sound?.powder() : this.sound?.sugar(); } const dl = Math.min(t.load, dt / d.time); t.load -= dl;
       if (milk) for (let i = 0; i < 2; i++) this.parcels.push({ x: t.P.x + 0.15 * S, y: t.P.y + 0.1 * S, vx: Math.sin(this.time * 6.5 + i * 0.05) * 1.6 * S, vy: 14 * S, w: 0.62 * (0.4 + 0.6 * Math.min(1, t.load * 3)), key: 'condensed', id: t.id, dv: dl / 2, seg: t.seg, in: 0, y0: t.P.y, g: 0.16 });
-      else for (let i = 0; i < 7; i++) this.bits.push({ type: 'grain', x: t.P.x + rnd(-0.5, 0.7) * S, y: t.P.y + rnd(-0.3, 0.3) * S, vx: rnd(-14, 6) * S, vy: rnd(0, 30) * S, in: 0, dv: dl / 7, r: rnd(0.05, 0.1) });
+      else for (let i = 0; i < 7; i++) this.bits.push({ type: 'grain', what: d.what, col: d.what === 'milo' ? (rnd() < 0.7 ? '#5b321a' : '#8a5a34') : null, x: t.P.x + rnd(-0.5, 0.7) * S, y: t.P.y + rnd(-0.3, 0.3) * S, vx: rnd(-14, 6) * S, vy: rnd(0, 30) * S, in: 0, dv: dl / 7, r: rnd(0.05, 0.1) });
       if (t.load <= 0.0001) { t.load = 0; t.dumping = false; }
     }
     if (t.load === 0 && !this.script) { const s = this.hooks.slot(t.id); if (s && Math.hypot(this.ptr.x - s.x, this.ptr.y - (s.y - 4 * s.s)) < Math.max(56, 8 * s.s)) { t.load = 1; t.checked = false; t.refused = false; this.sound?.plop(milk ? 0.8 : 0.3); } }
@@ -262,7 +311,7 @@ export class Stage {
     const S = this.S, V = this.V; t.dip = false; if (!go || !(this.level > V.z0 + 0.35)) { t.th += (66 - t.th) * near(9, dt); t.n = null; if (go && this.level <= V.z0 + 0.35) y = Math.min(y, m.y - 0.5 * S); return { x, y }; }
     t.dip = true; const sy = this.surfY(), R = V.r(this.level) * S, lim = 1 - 1.15 / V.r(this.level); let nx = (x - m.x) / R, ny = (y - sy) / (R * SE * V.squash); const q = Math.hypot(nx, ny), hit = q > lim; if (hit) { nx *= lim / q; ny *= lim / q; }
     if (t.n) { const vx = (nx - t.n.x) / Math.max(dt, 1e-3), vy = (ny - t.n.y) / Math.max(dt, 1e-3), sp = Math.hypot(vx, vy); this.skin.splat(nx, ny, 0.30, clamp(vx, -9, 9) * 5.5, clamp(vy, -9, 9) * 5.5); const z01 = clamp((this.level - V.z0) / (V.brim - V.z0)); this.fluid.splat(0.5 + nx * 0.42, z01 * 0.55, 0.15, clamp(vx, -9, 9) * 4.5, Math.abs(vx) * rnd(-3, 5)); this.fluid.splat(0.5 + nx * 0.4, z01 * 0.12, 0.12, clamp(vx, -9, 9) * 3, sp * 3.2);
-      const pw = clamp((sp - 0.6) / 5); if (pw > 0) { this.blend = Math.max(this.blend, 0.45 + 0.55 * pw); if (this.mix.mixed < 1) { this.mix.mixed = Math.min(1, this.mix.mixed + pw * dt * 0.62); this.touchMix('stir'); } this.ripple = Math.max(this.ripple, pw * 0.4); this.still = 0; } if ((hit && !t.hit && sp > 1.5) || (hit && sp > 2.4 && this.time - (t.ting || 0) > 0.17)) { this.sound?.ting(clamp(sp / 9, 0.2, 1), this.cup.type); t.ting = this.time; } t.hit = hit; }
+      const pw = clamp((sp - 0.6) / 5); if (pw > 0) { this.blend = Math.max(this.blend, 0.45 + 0.55 * pw); if (this.mix.mixed < 1) { this.mix.mixed = Math.min(1, this.mix.mixed + pw * dt * 0.62); this.touchMix('stir'); } if (this.mix.dust > 0) { const sunk = Math.min(this.mix.dust, pw * dt * 0.8); this.mix.dust -= sunk; this.mix.milo += sunk; this.touchMix('stir'); } this.ripple = Math.max(this.ripple, pw * 0.4); this.still = 0; } if ((hit && !t.hit && sp > 1.5) || (hit && sp > 2.4 && this.time - (t.ting || 0) > 0.17)) { this.sound?.ting(clamp(sp / 9, 0.2, 1), this.cup.type); t.ting = this.time; } t.hit = hit; }
     t.n = { x: nx, y: ny }; t.th += (66 - nx * 9 - t.th) * near(12, dt); return { x: m.x + nx * R, y: sy + ny * R * SE * V.squash };
   }
   wipe(t, dt, x, y) { const S = this.S, sp = Math.hypot(t.P.x - x, t.P.y - y) / S; let n = 0; for (const s of this.spills) if (Math.abs(s.x - t.P.x) < 8 * S && Math.abs(s.y - t.P.y) < 5 * S) { s.r -= dt * (1.5 + 12 * Math.min(1, sp)); n++; } if (n && sp > 0.15) this.sound?.wipe(clamp(sp / 2)); }
@@ -302,7 +351,7 @@ export class Stage {
       if (b.in === 1) {
         if (b.type === 'cube') { this.cubes.push({ x: clamp((b.x - m.x) / S, -2, 2), z: Math.max(V.z0 + 1, (this.cupY() - b.y) / (S * CE)), d: [-0.7, 0.7, -0.2, 0.5, -0.5, 0.2][this.cubes.length % 6], vx: b.vx / S, vz: -b.vy / S / CE, a: b.a, va: b.va, i: b.i, s: 1.04 }); this.mix.ice = this.cubes.length; this.touchMix('ice'); continue; }
         const y1 = this.surfY(); if (b.y >= y1) {
-          if (b.type === 'grain') { this.mix.sugar += b.dv; this.touchMix('sugar'); if (rnd() < 0.2) this.ripple = Math.max(this.ripple, 0.12); continue; } if (b.type === 'drip') { this.ripple = Math.max(this.ripple, 0.3); continue; }
+          if (b.type === 'grain') { if (b.what === 'milo') { const top = this.mix.ice >= 3 && volume(this.mix) > 0.45; this.mix[top ? 'dust' : 'milo'] = Math.min(9, this.mix[top ? 'dust' : 'milo'] + b.dv); if (!top) this.mix.mixed = Math.min(this.mix.mixed, 0.3); this.touchMix(top ? 'dino' : 'milo'); } else { this.mix.sugar += b.dv; this.touchMix('sugar'); } if (rnd() < 0.2) this.ripple = Math.max(this.ripple, 0.12); continue; } if (b.type === 'drip') { this.ripple = Math.max(this.ripple, 0.3); continue; }
           const nx = (b.x - m.x) / m.r; this.floats.push({ kind: b.type, x: ((b.x - m.x) / S) * 0.6, d: rnd(-0.3, 0.4), k: 1, a: rnd(-0.2, 0.2) }); this.mix[b.type]++; this.touchMix(b.type); this.sound?.plop(0.9); this.ripple = 1; this.skin.burst(nx, 0, 0.3, 1.4); this.splash(b.x, y1, 7); continue;
         }
       } else if (b.in === -1 && b.y >= this.baseY + 0.4 * S) {
@@ -332,7 +381,7 @@ export class Stage {
   }
   puffAt(x, y, k = 1) { if (this.steam.length < 46) this.steam.push({ x, y, t: 0, T: rnd(1.4, 2.6), s: rnd(1.4, 2.6) * k, v: rnd(3.2, 5.6), w: rnd(6), a: k }); }
   stepAir(dt) {
-    const S = this.S; if (this.cup && this.mix.ice < 3 && this.mix.kopi + this.mix.teh + this.mix.water > 0.08 && !this.mix.tied && !this.calm && rnd() < dt * 5) { const m = this.mouth(); this.puffAt(m.x + rnd(-0.6, 0.6) * m.r, this.surfY() - 0.5 * S, 0.85); }
+    const S = this.S; if (this.cup && this.mix.ice < 3 && this.mix.kopi + this.mix.teh + this.mix.water > 0.08 && !this.table?.dry && !this.mix.tied && !this.calm && rnd() < dt * 5) { const m = this.mouth(); this.puffAt(m.x + rnd(-0.6, 0.6) * m.r, this.surfY() - 0.5 * S, 0.85); }
     this.steam = this.steam.filter((s) => { s.t += dt; s.y -= s.v * S * dt * (1 - 0.4 * (s.t / s.T)); s.x += Math.sin(this.time * 1.1 + s.w) * S * 0.6 * dt; return s.t < s.T; });
     this.spills = this.spills.filter((s) => { s.age += dt; if (s.age > 26) s.r -= dt * 0.35; return s.r > 0.18; }); for (const o of this.oil) o.r += dt * 0.004; for (const s of this.sides) if (s.drop > 0) s.drop = Math.max(0, s.drop - dt * 60);
   }
@@ -342,9 +391,10 @@ export class Stage {
     const c = this.ctx, S = this.S, A = this.art; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.W, this.H);
     for (const s of this.spills) this.drawSpill(c, s);
     const t = this.tool; if (t && !['wipe'].includes(t.d.kind)) { const h = clamp((this.baseY - t.P.y) / (S * 26)), cx = t.P.x + ({ pour: 9, jug: 6, dose: 5, scoop: 4 }[t.d.kind] || 0) * S; if (Math.abs(t.P.x - this.cx) < this.range + 22 * S && t.P.y < this.baseY + 3 * S) { c.globalAlpha = 0.42 * (1 - h * 0.62) * ease(t.k); const rw = (7 + h * 7) * S, rh = (2.6 + h * 2.6) * S; c.drawImage(dusk(), cx - rw, this.baseY + 1.2 * S - rh, rw * 2, rh * 2); c.globalAlpha = 1; } }
-    for (const s of this.sides) { const y = s.y - s.drop * S; A.draw(c, 'sh_plate', s.x, s.y, S * 0.86, { alpha: 0.7 }); A.draw(c, s.id, s.x, y, S * 0.86); }
+    if (!this.table) for (const s of this.sides) { const y = s.y - s.drop * S; A.draw(c, 'sh_plate', s.x, s.y, S * 0.86, { alpha: 0.7 }); A.draw(c, s.id, s.x, y, S * 0.86); }
     if (this.brew) this.drawBrew(c);
     if (this.cup) { const y = this.cupY(), inFlow = this.parcels.some((p) => p.in === 1) || this.bits.some((b) => b.in === 1) || t?.dip; drawVessel(c, A, this.cup.x, y, S, this.view(), { inside: inFlow ? (g) => { this.drawStream(g, true); this.drawBits(g, true); if (t?.dip) this.drawDipped(g, t); } : null }); if (this.tie > 0 && this.tie < 0.95 && this.pull) this.drawPull(c); if (t?.taking) this.drawTake(c, t); }
+    if (this.table) for (const s of this.sides) { A.draw(c, 'sh_plate', s.x, s.y, s.s, { alpha: 0.75 }); const n = s.n ? s.id + s.n : s.id; A.draw(c, A.has(n) ? n : s.id, s.x + Math.sin(this.time * 60) * s.nudge * 0.12 * s.s, s.y - s.nudge * 0.25 * s.s, s.s); }
     this.drawStream(c, false); this.drawBits(c, false); this.drawSteam(c);
     for (const h of this.homing) if (!h.silent) this.drawTool(c, h.id, h.P, h.th, h.s, h.load, h.cubes, 0); if (t) { if (t.dip) this.drawDipped(c, t, true); else this.drawTool(c, t.id, t.P, t.th, lerp(t.s0, S, ease(t.k)), t.load, t.cubes, t.sway); }
   }
@@ -377,7 +427,8 @@ export class Stage {
   }
   drawBits(c, inside) {
     const S = this.S, A = this.art; for (const b of this.bits) { if ((b.in === 1) !== inside) continue;
-      if (b.type === 'grain') { c.fillStyle = b.life !== undefined && b.life < 0.5 ? `rgba(255,255,255,${b.life * 2})` : '#fffdf6'; const r = Math.max(1, b.r * S); c.fillRect(b.x - r / 2, b.y - r / 2, r, r); }
+      if (b.type === 'crumb') { c.fillStyle = b.col; const r = Math.max(1.5, b.r * S); c.fillRect(b.x - r / 2, b.y - r / 2, r * 1.2, r); }
+      else if (b.type === 'grain') { c.fillStyle = b.col || (b.life !== undefined && b.life < 0.5 ? `rgba(255,255,255,${b.life * 2})` : '#fffdf6'); const r = Math.max(1, b.r * S); c.fillRect(b.x - r / 2, b.y - r / 2, r, r); }
       else if (b.type === 'drip') { c.fillStyle = b.col; c.beginPath(); c.ellipse(b.x, b.y, b.r * S, b.r * S * 1.5, 0, 0, TAU); c.fill(); }
       else if (b.type === 'cube') A.draw(c, 'ice', b.x, b.y, S * 1.04, { frame: A.meta.ice?.frames[b.i], rot: b.a, alpha: b.in === -1 ? clamp(b.life) : 1 });
       else A.draw(c, b.type === 'butter' ? 'butterpat' : 'gingerbits', b.x, b.y, S * 0.85, { rot: b.a, alpha: b.in === -1 ? clamp(b.life) : 1 }); }

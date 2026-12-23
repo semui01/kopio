@@ -54,7 +54,7 @@ for nm, make, ths, h0, col in (("kopi", pourers.kopi_pot, range(0, 43, 6), 10.6,
 for th in range(0, 81, 8):
     def f(th=th): reset(); in_hand(); spp(28); shoot(f"spoon_{th:02d}", [rot(props.spoon(), th)], 44, points=dict(tip=tilt((-2.3, 0, 0), th)))
     job(f, f"spoon_{th:02d}")
-for kind in ("milk", "sugar"):
+for kind in ("milk", "sugar", "malt"):
     for th in range(0, 57, 8):
         def f(th=th, kind=kind):
             reset(); in_hand(); spp(28); shoot(f"spoon{kind}_{th:02d}", [rot(props.spoon() + [props.spoon_fill(kind)], th)], 44, points=dict(tip=tilt((-2.3, 0, 0), th)))
@@ -92,6 +92,10 @@ def sock_teh(): reset(); in_hand(); shoot("sock_teh", soft.sock("teh"), 36)
 def toast(): reset(); shoot("toast", soft.toast_plate(), 40)
 @job
 def eggs(): reset(); shoot("eggs", soft.eggs(), 40)
+for i in range(1, 6): job(lambda i=i: (reset(), spp(40), shoot(f"toast{i}", soft.toast_eaten(i), 40)), f"toast{i}")
+for i in range(1, 5): job(lambda i=i: (reset(), spp(40), shoot(f"eggs{i}", soft.eggs(i), 40)), f"eggs{i}")
+@job
+def mound(): reset(); spp(40); shoot("mound", [props.malt_mound()], 48)
 @job
 def sh_plate(): reset(); shadow_shot("sh_plate", soft.toast_plate())
 
@@ -119,7 +123,7 @@ def tall_straw():
 def bucket_scoop():
     s = group("sc", props.scoop()); s.location = (1.2, -.6, 9.4); s.rotation_euler = (0, -math.radians(38), math.radians(12)); return props.ice_bucket() + [s]
 SHELF = dict(cup=(lambda: [cup.saucer(), _cup()], 0), mug=(lambda: [vessels.mug()], 1), tall=(tall_straw, 1), bag=(filled_bag, 1),
-             condensed=(lambda: props.tin_condensed(True), 0), condensed_x=(lambda: props.tin_condensed(False), 0), sugar=(lambda: props.sugar_bowl(True), 0), sugar_x=(lambda: props.sugar_bowl(False), 0),
+             condensed=(lambda: props.tin_condensed(True), 0), condensed_x=(lambda: props.tin_condensed(False), 0), milo=(lambda: props.tin_malt(True), 0), milo_x=(lambda: props.tin_malt(False), 0), sugar=(lambda: props.sugar_bowl(True), 0), sugar_x=(lambda: props.sugar_bowl(False), 0),
              evap=(lambda: pourers.evap_tin()[0], 0), ice=(bucket_scoop, 1), ice_x=(props.ice_bucket, 1), butter=(props.butter_dish, 0), ginger=(props.ginger_pile, 0),
              water=(lambda: pourers.kettle()[0], 0), spoon=(lambda: spoon_mug(3), 0), spoon_x=(lambda: spoon_mug(2), 0), jug=(lambda: pourers.tarik_mug()[0], 0), toast=(soft.toast_plate, 0), eggs=(soft.eggs, 0))
 for nm, (mk, gl) in SHELF.items():

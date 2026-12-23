@@ -44,7 +44,7 @@ for p in sorted(glob.glob(os.path.join(RAW, "*.png"))):
     if n in GLASS: im = clean_glass(im, n in {"mug", "tall", "s_mug", "s_tall"})
     if n == "straw":  # drawn with its foot at the origin
         pass
-    t = re.match(r"^(kopi|teh|water|evap|jug|spoonmilk|spoonsugar|spoon|scoopice|scoop)_(\d\d)$", n); i = re.match(r"^(ice)(\d)$", n)
+    t = re.match(r"^(kopi|teh|water|evap|jug|spoonmilk|spoonsugar|spoonmalt|spoon|scoopice|scoop)_(\d\d)$", n); i = re.match(r"^(ice)(\d)$", n)
     x0, y0, x1, y1 = im.getchannel("A").point(lambda v: 255 if v > 3 else 0).getbbox() or (0, 0, im.width, im.height)
     x0, y0 = max(0, x0 - 2), max(0, y0 - 2); x1, y1 = min(im.width, x1 + 2), min(im.height, y1 + 2); im = bleed(im.crop((x0, y0, x1, y1)))
     rec = dict(w=im.width, h=im.height, ppu=m["ppu"], ox=round(m["o"][0] - x0, 2), oy=round(m["o"][1] - y0, 2))

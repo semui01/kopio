@@ -54,7 +54,7 @@ def spoon_fill(kind):
         for s in range(ns):
             a = 2 * math.pi * s / ns; x = BL * q * k * math.cos(a); y = BW * q * k * math.sin(a) * (1 - .10 * q * math.cos(a))
             if kind == "milk": z = .02 + .42 * (1 - q ** 2.6) ** .5 * (1 if q < 1 else 0) - .02
-            else: z = .02 + .92 * max(0, 1 - q ** 1.5)
+            else: z = .02 + (.92 if kind == "sugar" else 1.15) * max(0, 1 - q ** 1.5)
             V.append((x, y, z))
     for i in range(nr):
         for s in range(ns): F.append((i * ns + s, i * ns + (s + 1) % ns, (i + 1) * ns + (s + 1) % ns, (i + 1) * ns + s))
@@ -65,9 +65,9 @@ def spoon_fill(kind):
             a = 2 * math.pi * s / ns; x = BL * q * k * math.cos(a); y = BW * q * k * math.sin(a) * (1 - .10 * q * math.cos(a)); V.append((x, y, bowl_z(x, y) + .01))
     for i in range(nr):
         for s in range(ns): F.append((n0 + i * ns + s, n0 + (i + 1) * ns + s, n0 + (i + 1) * ns + (s + 1) % ns, n0 + i * ns + (s + 1) % ns))
-    o = mesh("fill_" + kind, V, F, CONDENSED() if kind == "milk" else SUGAR())
+    o = mesh("fill_" + kind, V, F, {"milk": CONDENSED, "sugar": SUGAR, "malt": MALT}[kind]())
     w = o.modifiers.new("w", "WELD"); w.merge_threshold = 2e-3
-    if kind == "sugar": subdiv(o, 1); noise(o, .16, .16); noise(o, .07, .05, seed=2)
+    if kind != "milk": subdiv(o, 1); noise(o, .16 if kind == "sugar" else .30, .16 if kind == "sugar" else .28); noise(o, .07 if kind == "sugar" else .13, .05 if kind == "sugar" else .09, seed=2)
     return o
 
 CONDENSED = lambda: mat("condensed", (.945, .845, .62), rough=.13, sss=.55, sss_r=(1, .72, .38), sss_scale=.35, coat=.5)
@@ -86,6 +86,29 @@ def tin_condensed(with_spoon=True):
     if with_spoon:
         sp = group("sp", spoon()); sp.rotation_euler = (0, -math.radians(56), math.radians(12)); sp.location = (-.3, .2, H - 2.0); parts.append(sp)
     return parts
+
+def MALT():
+    """Milo-style powder: dark, dull, crumbly, with paler flecks of malt."""
+    m = bpy.data.materials.get("malt")
+    if m: return m
+    m = mat("malt", (.20, .085, .036), rough=.95); n, l = m.node_tree.nodes, m.node_tree.links
+    co = n.new("ShaderNodeTexCoord"); no = n.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 6.5; no.inputs["Detail"].default_value = 6
+    r = n.new("ShaderNodeValToRGB"); e = r.color_ramp.elements; e[0].position = .36; e[0].color = (.105, .040, .016, 1); e[1].position = .70; e[1].color = (.40, .205, .092, 1)
+    l.new(co.outputs["Object"], no.inputs["Vector"]); l.new(no.outputs[0], r.inputs[0]); l.new(r.outputs[0], n["Principled BSDF"].inputs["Base Color"]); add_bump(m, 16, 1.0, 5, .07); return m
+
+def tin_malt(with_spoon=True):
+    lab = mat("malt_label", (.9, .9, .9), rough=.36, coat=.25); image_over(lab, "tin_malt.png", (.9, .9, .9), du=.3333)
+    st = steel("tinplate", .22, (.80, .79, .76)); R, H = 4.35, 10.6
+    parts = [lathe("label", [(R, .42), (R, H - .42)], lab), lathe("bot", [(0, .12), (R - .25, .12), (R - .1, 0), (R + .1, .05), (R + .13, .25), (R, .43)], st),
+             lathe("rim", [(R, H - .43), (R + .13, H - .26), (R + .12, H - .03), (R - .06, H), (R - .16, H - .12), (R - .18, H - .5), (R - .18, 4)], st)]
+    s = lathe("powder", spline([(R - .16, H - 1.7), (3.2, H - 1.35), (1.8, H - .95), (.6, H - .75), (0, H - .72)], 10), MALT(), seg=180); subdiv(s, 1); noise(s, .55, 1.5, "Z", 5); noise(s, .20, .22, seed=2); parts.append(s)
+    if with_spoon:
+        sp = group("sp", spoon()); sp.rotation_euler = (0, -math.radians(56), math.radians(12)); sp.location = (-.2, .1, H - 1.4); parts.append(sp)
+    return parts
+
+def malt_mound(R=2.75, H=1.75):
+    """The hill on a Milo Dinosaur."""
+    s = lathe("mound", spline([(R, 0), (R * .93, H * .20), (R * .70, H * .56), (R * .40, H * .86), (R * .14, H * .99), (0, H)], 12), MALT(), seg=200); subdiv(s, 1); noise(s, .75, 1.1, seed=4); noise(s, .26, .24, seed=2); return s
 
 def sugar_bowl(with_spoon=True):
     wh, bl = chipped("enamel_white", (.90, .90, .86)), enamel("enamel_blue", (.02, .07, .30))

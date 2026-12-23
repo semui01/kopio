@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Kopio</title>
-<meta name="claude:search" content="Kopio is a hands-on Singapore kopitiam game. You brew with a cloth sock, pour kopi or teh, spoon condensed milk, stir, add ice and tie a takeaway bag by dragging real-looking objects on a marble counter. Make your own and a lit sign names the drink, or pick a name and follow clues to make it. Finish with a poster card and a share link. Also: coffee maker simulator, kopi lingo guide, kopi order translator.">
+<meta name="claude:search" content="Kopio is a hands-on Singapore kopitiam game. You brew with a cloth sock, pour kopi or teh, spoon Milo and condensed milk, stir, add ice and tie a takeaway bag by dragging real-looking objects. Make your own and a lit sign names the drink in English and lingo, or pick a name and follow clues. Share a link and the friend can drink it and eat the toast. Also: coffee maker simulator, kopi lingo guide, kopi order translator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="description" content="Make Singapore kopi with your own hands, and find out what it’s called.">
+<meta name="description" content="Make Singapore kopi, teh and Milo with your own hands, and find out what it’s called.">
 <meta name="theme-color" content="#a5c9b6">
 <meta name="color-scheme" content="light">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Kopio: make your own kopi">
-<meta property="og:description" content="Brew it, pour it, pull it. Then find out what it’s called.">
+<meta property="og:title" content="Kopio: make a kopi, send it to a friend">
+<meta property="og:description" content="Brew it, pour it, learn its name in plain English. Whoever gets your link can drink it.">
 <meta property="og:image" content="https://semui01.github.io/kopio/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -19,6 +19,15 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/sprites.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/lingo.js">
+<link rel="modulepreload" href="js/art.js">
+<link rel="modulepreload" href="js/stage.js">
+<link rel="modulepreload" href="js/liquid.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/card.js">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -59,13 +68,17 @@
     <div class="gauge" id="gauge" hidden><div class="tube"><div class="fill" id="fill"></div><div class="aim" id="aim" hidden></div></div><div id="marks"></div></div>
     <button class="again" id="again" aria-label="Pour away and start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5A7.5 7.5 0 1 1 4.6 13"/><path d="M5 4.5v4.4h4.4"/></svg></button>
     <button class="main" id="main" hidden>Serve</button>
+    <section class="tray" id="tray" aria-label="Your drink" hidden>
+      <div class="eat"><button class="go" id="t-drink">Hold to drink</button><button class="alt" id="t-toast" hidden>Bite toast</button><button class="alt" id="t-eggs" hidden>Eat eggs</button></div>
+      <div class="then"><button class="go" id="t-make">Make one back</button><button class="alt" id="t-own">Make my own</button><button class="alt" id="t-info">What’s in it?</button></div>
+    </section>
 </div>
 <div class="ghost" id="ghost" aria-hidden="true" hidden><svg viewBox="0 0 48 56"><path d="M17 27V9.5a4.5 4.5 0 0 1 9 0V23l11.2 2.3c3.4.8 5.3 3.4 5 6.9l-1.2 12.1c-.5 5.2-4.4 8.7-9.6 8.7h-6.6c-3.4 0-6.3-1.6-8.2-4.4L7 35.2c-1.4-2.2-.7-4.7 1.5-5.8 2.100-1 4.200-.5 5.700 1.300z"/></svg></div>
 
 <dialog class="sheet menu" id="menu" aria-labelledby="menu-h">
   <form method="dialog" class="shut"><button aria-label="Close">Close</button></form>
   <h2 id="menu-h" tabindex="-1">Pick a name</h2>
-  <p class="lede">Choose one, say it your way, or build it. Then follow the clues to make it.</p>
+  <p class="lede">Choose one, say it your way, or build it. Then follow the clues to make it. No need to know the lingo: everything has English.</p>
   <label class="say-it"><span>Say it like you order it</span><input id="typed" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="kopi c siew dai peng"></label>
   <h3>What people call out</h3>
   <div class="board" id="board"></div>
@@ -86,7 +99,7 @@
       <label><span>Sign your cup</span><input id="by" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name"></label>
       <div class="acts"><button class="go" id="share">Share</button><button class="alt" id="copy">Copy link</button><button class="alt" id="save">Save picture</button></div>
       <p class="apps"><a id="wa" target="_blank" rel="noopener">WhatsApp</a><a id="tg" target="_blank" rel="noopener">Telegram</a></p>
-      <button class="more" id="another">Make another</button>
+      <div class="acts"><button class="more" id="another">Make another</button><button class="more" id="taste">Drink it yourself</button></div>
       <p class="tally" id="tally"></p>
     </div>
     <div class="theirs" id="card-theirs" hidden><button class="go" id="make-this">Make this one</button><button class="alt" id="make-own">Make my own</button></div>
@@ -100,6 +113,7 @@
     <li><b>Move things like you would at a real stall.</b> Drag a pot over the cup and it tips. Move away and it stops. Miss, and it spills. The towel is there for that.</li>
     <li><b>DIY:</b> make anything. The sign lights up with what you’ve made.</li>
     <li><b>Pick a name:</b> choose a drink, then follow one clue at a time.</li>
+    <li><b>Send it to a friend.</b> They can hold the cup to drink it, and tap the toast or eggs to eat them.</li>
     <li><b>In a hurry?</b> Tap anything and it does one measure by itself.</li>
   </ul>
   <h2>What the words mean</h2>

@@ -159,8 +159,8 @@ def tin_condensed():
         b.append(f'<circle cx="{cx}" cy="452" r="232" fill="#1f7a63"/><circle cx="{cx}" cy="452" r="232" fill="none" stroke="#e9b93a" stroke-width="16"/><circle cx="{cx}" cy="452" r="212" fill="none" stroke="#fbf3dc" stroke-width="5"/>')
         b.append(f'<clipPath id="h{k}"><circle cx="{cx}" cy="452" r="206"/></clipPath><g clip-path="url(#h{k})">{hornbill(cx-28, 462, 1.62)}</g>')
         b.append(f'<path d="M{cx-370} 690 L{cx+370} 690 L{cx+340} 742 L{cx+370} 794 L{cx-370} 794 L{cx-340} 742Z" fill="#c8202f"/><text x="{cx}" y="771" {F} font-size="80" text-anchor="middle" fill="#fff" textLength="560" lengthAdjust="spacingAndGlyphs">HORNBILL</text>')
-        b.append(f'<text x="{cx}" y="110" {F} font-size="86" text-anchor="middle" fill="#fff" textLength="720" lengthAdjust="spacingAndGlyphs">SUSU PEKAT</text>')
-        b.append(f'<text x="{cx}" y="957" {FN} font-size="92" text-anchor="middle" fill="#fbe7a8" letter-spacing="26">煉奶</text>')
+        b.append(f'<text x="{cx-95}" y="106" {F} font-size="76" text-anchor="middle" fill="#fff" textLength="560" lengthAdjust="spacingAndGlyphs">SUSU PEKAT</text><text x="{cx+290}" y="108" {FN} font-size="84" text-anchor="middle" fill="#fbe7a8" letter-spacing="8">煉奶</text>')
+        b.append(f'<text x="{cx}" y="955" {F} font-size="86" text-anchor="middle" fill="#fff" textLength="780" lengthAdjust="spacingAndGlyphs">CONDENSED MILK</text>')
         for sx, ch in ((cx - 345, "甜"), (cx + 345, "香")):
             b.append(f'<circle cx="{sx}" cy="300" r="62" fill="#fff" stroke="#c8202f" stroke-width="9"/><text x="{sx}" y="329" {FN} font-size="80" text-anchor="middle" fill="#c8202f">{ch}</text>')
         b.append(orchid(cx - 500 if k else 0, 560, 80, 0, dict(line="#7d1f55", a="#e58bb8", b="#f6c9dd", lip="#b83280", eye="#f4c33c")))
@@ -180,6 +180,37 @@ def tin_evap():
         b.append(f'<text x="{cx}" y="1004" {F} font-size="88" text-anchor="middle" fill="#c8202f" textLength="660" lengthAdjust="spacingAndGlyphs">SUSU SEJAT</text><text x="{cx}" y="1112" {FN} font-size="96" text-anchor="middle" fill="#1b5fa8" letter-spacing="24">淡奶</text>')
         b.append(f'<text x="{cx}" y="1262" {F} font-size="58" text-anchor="middle" fill="#fff" letter-spacing="6">EVAPORATED MILK</text>')
     (OUT / "tin_evap.svg").write_text(svg(W, H, "".join(b)))
+
+def ball(x, y, r):
+    pent = lambda cx, cy, q, a0: "M" + " L".join(P(cx + q * math.cos(a0 + i * 1.2566), cy + q * math.sin(a0 + i * 1.2566)) for i in range(5)) + "Z"
+    out = "".join(f'<path d="{pent(x + .80*r*math.cos(-1.5708 + i*1.2566 + .6283), y + .80*r*math.sin(-1.5708 + i*1.2566 + .6283), r*.27, 1.5708 + i*1.2566 + .6283)}" fill="#17201d"/><path d="M{P(x + .34*r*math.cos(-1.5708 + i*1.2566), y + .34*r*math.sin(-1.5708 + i*1.2566))} L{P(x + .74*r*math.cos(-1.5708 + i*1.2566), y + .74*r*math.sin(-1.5708 + i*1.2566))}" stroke="#17201d" stroke-width="{r*.06:.1f}"/>' for i in range(5))
+    return f'<clipPath id="b{int(x)}"><circle cx="{x}" cy="{y}" r="{r}"/></clipPath><circle cx="{x}" cy="{y}" r="{r}" fill="#fff"/><g clip-path="url(#b{int(x)})"><path d="{pent(x, y, r*.36, -1.5708)}" fill="#17201d"/>{out}</g><circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="#17201d" stroke-width="{r*.09:.1f}"/>'
+
+def cat(x, y, s):
+    """Singapura cat in a football kit, mid-kick. Big ears, big eyes, sepia coat."""
+    fur, dark, pale, ink = "#b98558", "#7a4e2c", "#f1dcc0", "#2a1a10"
+    return f'''<g transform="translate({x} {y}) scale({s})" stroke="{ink}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-40 58 C-92 66 -104 20 -82 -2 C-72 -12 -60 -4 -66 8 C-76 28 -62 40 -34 34" fill="{fur}"/>
+    <path d="M-14 72 C-22 98 -30 112 -44 126 L-16 128 C-6 112 4 98 8 80Z" fill="{fur}"/><path d="M-46 124 C-52 134 -40 138 -14 136 L-14 126Z" fill="#fff"/>
+    <path d="M14 66 C38 74 58 72 80 58 L90 78 C66 98 34 98 8 88Z" fill="{fur}"/><path d="M78 52 C88 44 100 52 102 66 C104 78 98 88 88 86Z" fill="#fff"/>
+    <path d="M-34 10 C-42 46 -34 76 -8 86 C18 90 36 76 34 44 L30 6Z" fill="#f4c33c"/><path d="M-30 62 C-26 82 -10 92 10 90 C28 88 38 76 38 60Z" fill="#fff"/><path d="M-4 24 L8 20 L4 52" fill="none" stroke="#0c5a33" stroke-width="9"/>
+    <path d="M-30 18 C-52 20 -64 34 -66 50 L-50 54 C-46 44 -40 40 -28 40Z" fill="{fur}"/><path d="M28 18 C50 8 62 -4 68 -16 L54 -26 C48 -14 38 -6 24 0Z" fill="{fur}"/>
+    <path d="M-52 -50 L-58 -112 C-40 -108 -24 -96 -14 -80Z" fill="{fur}"/><path d="M52 -50 L58 -112 C40 -108 24 -96 14 -80Z" fill="{fur}"/><path d="M-47 -66 L-50 -98 C-40 -94 -32 -88 -26 -80Z" fill="#e9a98f" stroke="none"/><path d="M47 -66 L50 -98 C40 -94 32 -88 26 -80Z" fill="#e9a98f" stroke="none"/>
+    <path d="M-58 -34 C-60 -72 -30 -88 0 -88 C30 -88 60 -72 58 -34 C56 -2 28 14 0 14 C-28 14 -56 -2 -58 -34Z" fill="{fur}"/>
+    <path d="M-8 -86 L-4 -66 M8 -86 L4 -66 M0 -88 V-70" stroke="{dark}" stroke-width="5"/><path d="M-26 -10 C-24 -24 -12 -28 0 -28 C12 -28 24 -24 26 -10 C24 4 12 10 0 10 C-12 10 -24 4 -26 -10Z" fill="{pale}" stroke="none"/>
+    <ellipse cx="-26" cy="-38" rx="15" ry="16" fill="#cfe08a"/><ellipse cx="26" cy="-38" rx="15" ry="16" fill="#cfe08a"/><ellipse cx="-24" cy="-37" rx="7" ry="12" fill="{ink}" stroke="none"/><ellipse cx="28" cy="-37" rx="7" ry="12" fill="{ink}" stroke="none"/><circle cx="-27" cy="-43" r="3.6" fill="#fff" stroke="none"/><circle cx="25" cy="-43" r="3.6" fill="#fff" stroke="none"/>
+    <path d="M-7 -22 H7 L0 -14Z" fill="#c9705f"/><path d="M0 -14 V-9 M0 -9 C-4 0 -14 0 -17 -6 M0 -9 C4 0 14 0 17 -6" fill="none"/><path d="M-30 -14 L-62 -20 M-30 -7 L-62 -4 M30 -14 L62 -20 M30 -7 L62 -4" stroke="{pale}" stroke-width="3"/></g>'''
+
+def tin_malt():
+    W, H = 3000, 1260
+    b = ['<rect width="3000" height="1260" fill="#0f7a45"/>', '<rect width="3000" height="330" fill="#0a5a33"/><rect y="330" width="3000" height="14" fill="#f4c33c"/>', '<rect y="1090" width="3000" height="170" fill="#5b2f17"/><rect y="1074" width="3000" height="16" fill="#f4c33c"/>']
+    for k in range(3):
+        cx = 500 + k * 1000
+        b.append(f'<clipPath id="g{k}"><rect x="{cx-500}" y="344" width="1000" height="730"/></clipPath><g clip-path="url(#g{k})">' + "".join(f'<path d="M{cx-60} 1080 L{cx-60+1100*math.cos(a-.05):.0f} {1080+1100*math.sin(a-.05):.0f} L{cx-60+1100*math.cos(a+.05):.0f} {1080+1100*math.sin(a+.05):.0f}Z" fill="#17935a"/>' for a in [-math.pi * (i + .5) / 11 for i in range(11)]) + f'<ellipse cx="{cx}" cy="1086" rx="470" ry="74" fill="#0a5a33"/></g>')
+        b.append(cat(cx - 105, 782, 2.18)); b.append(f'<path d="M{cx+128} 806 q40 -40 92 -58 M{cx+142} 846 q40 -26 80 -36 M{cx+144} 886 q34 -12 64 -12" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".85"/>'); b.append(ball(cx + 322, 700, 98))
+        b.append(f'<text x="{cx}" y="262" {F} font-size="168" text-anchor="middle" fill="#fff" textLength="800" lengthAdjust="spacingAndGlyphs">MALT COCOA</text><text x="{cx}" y="104" {F} font-size="58" text-anchor="middle" fill="#ffe28a" letter-spacing="10">CAP KUCING</text>')
+        b.append(f'<text x="{cx-150}" y="1202" {F} font-size="66" text-anchor="middle" fill="#fff" textLength="500" lengthAdjust="spacingAndGlyphs">CHOCOLATE MALT</text><text x="{cx+280}" y="1204" {FN} font-size="68" text-anchor="middle" fill="#ffe28a">麦芽可可</text>')
+    (OUT / "tin_malt.svg").write_text(svg(W, H, "".join(b)))
 
 # ---------- Peranakan tile (one tile, repeats) --------------------------------
 def tile():
@@ -220,5 +251,5 @@ def towel():
 
 if __name__ == "__main__":
     random.seed(4)
-    cup(); saucer(); tin_condensed(); tin_evap(); tile(); towel()
+    cup(); saucer(); tin_condensed(); tin_evap(); tin_malt(); tile(); towel()
     print("textures written")

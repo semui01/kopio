@@ -6,15 +6,15 @@ const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ------------------------------------------------------------------ colour
-const ABSORB = { kopi: [1.72, 5.0, 13.8], teh: [0.30, 2.15, 9.2] };          // per unit of strength, r g b
+const ABSORB = { kopi: [1.72, 5.0, 13.8], teh: [0.30, 2.15, 9.2], milo: [0.90, 2.75, 6.4] };          // per unit of strength, r g b
 const MILK_K = [0.004, 0.022, 0.085], COND_K = [0.006, 0.040, 0.165];         // the milks' own tint
 const toS = (v) => Math.round(255 * clamp(v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
 
-/** Opaque colour (Kubelka-Munk) for brew strengths k,t and milk fractions e (evaporated), c (condensed). */
-export function tint(k, t, e, c, froth = 0) {
-  const out = [0, 0, 0], S = 0.05 + 9.5 * e + 8.5 * c;
+/** Opaque colour (Kubelka-Munk) for brew strengths k,t, milk fractions e (evaporated), c (condensed) and Milo ml (1 = two spoons a cup). */
+export function tint(k, t, e, c, froth = 0, ml = 0) {
+  const out = [0, 0, 0], S = 0.05 + 9.5 * e + 8.5 * c + 0.42 * ml;
   for (let i = 0; i < 3; i++) {
-    const K = 0.02 + ABSORB.kopi[i] * k + ABSORB.teh[i] * t + MILK_K[i] * e * 12 + COND_K[i] * c * 12, q = K / S;
+    const K = 0.02 + ABSORB.kopi[i] * k + ABSORB.teh[i] * t + ABSORB.milo[i] * ml + MILK_K[i] * e * 12 + COND_K[i] * c * 12, q = K / S;
     let r = 1 + q - Math.sqrt(q * q + 2 * q); r = r * 0.93 + 0.004;
     if (froth) r = lerp(r, 0.42 + 0.55 * r, froth);
     out[i] = r;
@@ -29,9 +29,9 @@ const through = (k, t, d) => [0, 1, 2].map((i) => Math.exp(-(CLEAR_KOPI[i] * k +
 /** Per-litre strengths of everything in a cup. */
 export function concentrations(m) {
   const v = Math.max(volume(m), 1e-4), ice = m.ice ? 1 + m.ice * 0.02 : 1;
-  return { k: m.kopi / v / ice, t: m.teh / v / ice, e: m.evap / v, c: (m.cond * COND_VOL) / v, v };
+  return { k: m.kopi / v / ice, t: m.teh / v / ice, e: m.evap / v, c: (m.cond * COND_VOL) / v, ml: ((m.milo || 0) * 0.5 * (0.55 + 0.45 * m.mixed)) / v / ice, v };
 }
-export function averageTint(m) { const q = concentrations(m); return tint(q.k, q.t, q.e, q.c); }
+export function averageTint(m) { const q = concentrations(m); return tint(q.k, q.t, q.e, q.c, 0, q.ml); }
 export const STREAM = { kopi: tint(1, 0, 0, 0), teh: [0.36, 0.085, 0.012], water: [0.86, 0.94, 0.95], evap: tint(0, 0, 0.9, 0), condensed: tint(0, 0, 0, 0.9) };
 
 // ------------------------------------------------------------------ fluid
@@ -40,6 +40,8 @@ const NX = 60, NZ = 96;
 export class Fluid {
   constructor() { const n = NX * NZ; for (const k of ['u', 'w', 'u0', 'w0', 'p', 'div', 'e', 'c', 'e0', 'c0', 'f', 'f0']) this[k] = new Float32Array(n); this.solid = new Uint8Array(n); this.top = 0; this.energy = 0; }
   reset() { for (const k of ['u', 'w', 'u0', 'w0', 'p', 'div', 'e', 'c', 'e0', 'c0', 'f', 'f0']) this[k].fill(0); this.top = 0; this.energy = 0; }
+  /** An independent copy, so a served drink keeps its swirls after the counter is wiped. */
+  copy() { const f = new Fluid(); for (const k of ['u', 'w', 'p', 'e', 'c', 'f', 'solid']) f[k].set(this[k]); f.top = this.top; return f; }
   /** Shape the walls: halfWidth(z01) as a fraction of the widest half width. */
   shape(half) { for (let j = 0; j < NZ; j++) { const h = half((j + 0.5) / NZ); for (let i = 0; i < NX; i++) this.solid[j * NX + i] = Math.abs(((i + 0.5) / NX) * 2 - 1) > h ? 1 : 0; } }
   fill(e, c) { this.e.fill(e); this.c.fill(c); this.u.fill(0); this.w.fill(0); }
@@ -83,6 +85,7 @@ const TN = 72;
 export class Skin {
   constructor() { const n = TN * TN; for (const k of ['m', 'm0', 'u', 'v', 'u0', 'v0', 'f', 'f0', 'p', 'd']) this[k] = new Float32Array(n); this.inside = new Uint8Array(n); for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = ((i + 0.5) / TN) * 2 - 1, y = ((j + 0.5) / TN) * 2 - 1; this.inside[j * TN + i] = x * x + y * y < 0.985 ? 1 : 0; } }
   reset() { for (const k of ['m', 'u', 'v', 'f', 'p']) this[k].fill(0); }
+  copy() { const s = new Skin(); for (const k of ['m', 'u', 'v', 'f', 'p']) s[k].set(this[k]); return s; }
   splat(x, y, r, du, dv, dm = 0, df = 0) { const ci = (x * 0.5 + 0.5) * TN, cj = (y * 0.5 + 0.5) * TN, R = r * TN * 0.5, R2 = R * R; for (let j = Math.max(1, (cj - 2 * R) | 0); j < Math.min(TN - 1, cj + 2 * R); j++) for (let i = Math.max(1, (ci - 2 * R) | 0); i < Math.min(TN - 1, ci + 2 * R); i++) { const q = j * TN + i; if (!this.inside[q]) continue; const dx = i + 0.5 - ci, dy = j + 0.5 - cj, g = Math.exp(-(dx * dx + dy * dy) / R2); this.u[q] += du * g; this.v[q] += dv * g; if (dm) this.m[q] = clamp(this.m[q] + dm * g, 0, 1); if (df) this.f[q] = clamp(this.f[q] + df * g, 0, 1); } }
   /** Push outwards from an impact. */
   burst(x, y, r, k, dm = 0, df = 0) { for (let i = 0; i < 6; i++) { const a = i * 1.0472 + k, dx = Math.cos(a), dy = Math.sin(a); this.splat(x + dx * r * 0.7, y + dy * r * 0.7, r * 0.7, dx * k * 9, dy * k * 9, dm / 4, df / 4); } }
@@ -112,10 +115,10 @@ const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width
 export class Painter {
   constructor() { this.body = canvasOf(BW, BH); this.bctx = this.body.getContext('2d'); this.bimg = this.bctx.createImageData(BW, BH); this.top = canvasOf(SW, SH); this.tctx = this.top.getContext('2d'); this.timg = this.tctx.createImageData(SW, SH); this.lutKey = ''; this.lut = new Uint8ClampedArray(256 * 3); this.lutC = new Uint8ClampedArray(256 * 3); }
   /** Colours for milk 0..1, once per change of strength. */
-  prepare(k, t) { const key = `${k.toFixed(3)}|${t.toFixed(3)}`; if (key === this.lutKey) return; this.lutKey = key; for (let i = 0; i < 256; i++) { const f = (i / 255) ** 1.6, w = 1 - f; const a = tint(k * w, t * w, f, 0), b = tint(k * w, t * w, 0, f); for (let j = 0; j < 3; j++) { this.lut[i * 3 + j] = toS(a[j]); this.lutC[i * 3 + j] = toS(b[j]); } } }
+  prepare(k, t, ml = 0) { const key = `${k.toFixed(3)}|${t.toFixed(3)}|${ml.toFixed(3)}`; if (key === this.lutKey) return; this.lutKey = key; for (let i = 0; i < 256; i++) { const f = (i / 255) ** 1.6, w = 1 - f; const a = tint(k * w, t * w, f, 0, 0, ml * w), b = tint(k * w, t * w, 0, f, 0, ml * w); for (let j = 0; j < 3; j++) { this.lut[i * 3 + j] = toS(a[j]); this.lutC[i * 3 + j] = toS(b[j]); } } }
   /** Side of a see-through vessel. half(z01): outline as a fraction of the box half-width; level, box in cm. */
-  paintBody(fl, { k, t, level, depth, radius, rTop = radius, squash = 1, froth = 0, clear, reuse = false }) {
-    if (reuse && this.bodyDone) return this.bodyDone; this.prepare(k, t); const px = this.bimg.data, F = fl, bend = rTop * 0.5 * squash;
+  paintBody(fl, { k, t, ml = 0, level, depth, radius, rTop = radius, squash = 1, froth = 0, clear, reuse = false }) {
+    if (reuse && this.bodyDone) return this.bodyDone; this.prepare(k, t, ml); const px = this.bimg.data, F = fl, bend = rTop * 0.5 * squash;
     const tr = []; for (let i = 0; i < BW; i++) { const s = ((i + 0.5) / BW) * 2 - 1, d = 2 * radius * Math.sqrt(Math.max(0, 1 - s * s)); const q = through(k, t, d * 0.62 + 0.25); tr.push([toS(q[0] * 0.80 + 0.002), toS(q[1] * 0.80 + 0.0012), toS(q[2] * 0.74 + 0.0008)]); }
     const total = depth + bend; // cm covered by the image, top row = surface centre line
     for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) {
@@ -131,8 +134,8 @@ export class Painter {
     this.bctx.putImageData(this.bimg, 0, 0); this.bodyDone = total; return total;
   }
   /** Surface disc, already squashed to an ellipse. gleam 0..1 fades the window reflection. */
-  paintTop(skin, { k, t, condShare, froth = 0, rippleT = 0, ripple = 0, clear, tilt = 0, reuse = false }) {
-    if (reuse && this.topDone) return; this.topDone = true; this.prepare(k, t); const px = this.timg.data, deep = through(k, t, 4.1), glow = [toS(deep[0] * 0.62), toS(deep[1] * 0.62), toS(deep[2] * 0.6)];   // looking down into clear tea, the light comes back amber
+  paintTop(skin, { k, t, ml = 0, condShare, froth = 0, rippleT = 0, ripple = 0, clear, tilt = 0, reuse = false }) {
+    if (reuse && this.topDone) return; this.topDone = true; this.prepare(k, t, ml); const px = this.timg.data, deep = through(k, t, 4.1), glow = [toS(deep[0] * 0.62), toS(deep[1] * 0.62), toS(deep[2] * 0.6)];   // looking down into clear tea, the light comes back amber
     for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) {
       const x = ((i + 0.5) / SW) * 2 - 1, y = ((j + 0.5) / SH) * 2 - 1, r2 = x * x + y * y, o = (j * SW + i) * 4; if (r2 > 1.02) { px[o + 3] = 0; continue; }
       const gx = (x * 0.5 + 0.5) * TN - 0.5, gy = (y * 0.5 + 0.5) * TN - 0.5, m = clamp(skin.at(skin.m, gx, gy)), f = clamp(skin.at(skin.f, gx, gy)), li = Math.round(m ** 0.625 * 255) * 3, rad = Math.sqrt(r2);

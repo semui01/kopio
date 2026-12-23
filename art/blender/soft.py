@@ -140,35 +140,77 @@ def toast_mat():
     m = mat("toast", (.62, .33, .12), rough=.85); n, l = m.node_tree.nodes, m.node_tree.links; co = n.new("ShaderNodeTexCoord"); a = n.new("ShaderNodeTexNoise"); a.inputs["Scale"].default_value = .55; a.inputs["Detail"].default_value = 9; a.inputs["Roughness"].default_value = .68
     r = n.new("ShaderNodeValToRGB"); e = r.color_ramp.elements; e[0].position = .30; e[0].color = (.17, .065, .02, 1); e[1].position = .74; e[1].color = (.80, .50, .20, 1); q = e.new(.52); q.color = (.52, .245, .075, 1)
     l.new(co.outputs["Object"], a.inputs["Vector"]); l.new(a.outputs[0], r.inputs[0]); l.new(r.outputs[0], n["Principled BSDF"].inputs["Base Color"]); add_bump(m, 6, .8, 6, .12); return m
-def toast_stack():
+def bite_cutter(name, spots, m, r=1.05):
+    """Tooth-shaped hole: a row of upright rounds along the arc of a mouth."""
+    objs = []
+    for x, y, a, w in spots:
+        for k in range(5):
+            t = (k - 2) / 2 * .95; bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=r * (.72 + .12 * math.cos(k * 2.1)), depth=9, location=(x + w * math.cos(a + t), y + w * math.sin(a + t), 1.2)); objs.append(bpy.context.object)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=w * 1.02, depth=9.02, location=(x, y, 1.2)); objs.append(bpy.context.object)
+    for o in objs: o.data.materials.append(m); o.name = name; o.hide_render = True; o.visible_camera = False
+    return objs
+
+def bitten(parts, spots, crumb, kaya):
+    """Real cuts through every layer, each showing its own inside."""
+    sets = {"sl": bite_cutter("cs", spots, crumb), "ky": bite_cutter("ck", spots, kaya, 1.0), "bt": bite_cutter("cb", spots, BUTTER(), 1.12)}; sets["cr"] = sets["sl"]
+    for p in parts:
+        for c in sets[p.name[:2]]:
+            md = p.modifiers.new("bite", "BOOLEAN"); md.operation = "DIFFERENCE"; md.solver = "EXACT"; md.object = c
+            if hasattr(md, "material_mode"): md.material_mode = "TRANSFER"
+        for i in [i for i, q in enumerate(p.modifiers) if q.type == "DISPLACE"][::-1]: p.modifiers.move(i, len(p.modifiers) - 1)   # bite first, roughen after
+    return [c for k in ("sl", "ky", "bt") for c in sets[k]]
+
+def crumbs(n=46, seed=3, spread=(4.6, 2.6)):
+    r = random.Random(seed); out = []
+    for i in range(n):
+        s = r.uniform(.05, .17); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=s, location=(r.gauss(.4, spread[0] * .5), r.gauss(-.2, spread[1] * .5), .92 + s * .4)); o = bpy.context.object; o.scale = (r.uniform(.8, 1.7), r.uniform(.7, 1.3), .7); o.rotation_euler = (0, 0, r.uniform(0, 6)); o.data.materials.append(toast_mat() if i % 3 else mat("crumb", (.90, .74, .47), rough=.95)); out.append(o)
+    return out
+
+TOAST_BITES = {1: ([(4.9, -.9, math.pi, 1.7)], []), 2: ([(4.9, -.9, math.pi, 1.7), (2.6, 1.3, math.pi, 2.0), (2.3, -1.6, 2.6, 1.7), (4.6, 1.6, math.pi, 1.7)], []), 3: (None, [(4.9, .6, math.pi, 1.5)]), 4: (None, [(4.9, .6, math.pi, 1.7), (2.3, 1.4, math.pi, 2.1), (1.9, -1.5, 2.6, 2.0), (4.4, -1.5, math.pi, 1.9)])}
+def toast_eaten(stage):
+    s = saucer(); s.scale = (1.12, 1.12, 1)
+    if stage >= 5: return [s] + crumbs()
+    top, low = TOAST_BITES[stage]; return [s] + toast_stack(top, low) + (crumbs(8 + 7 * stage, stage) if stage > 1 else [])
+
+def toast_stack(top=(), low=()):
     parts = []; crumb = mat("crumb", (.90, .74, .47), rough=.95); 
     if "b" not in crumb: crumb["b"] = 1; add_bump(crumb, 5.5, 1.0, 6, .18)
     kaya = mat("kaya", (.42, .30, .055), rough=.24, sss=.35, sss_r=(1, .8, .2), sss_scale=.3, coat=.35)
-    def one(z, rot, x, y, seed):
+    def one(z, rot, x, y, seed, bites):
         g = []
         for k, dz in ((0, 0), (1, 1.62)):
             s = box("sl", (9.6, 4.3, .86), (0, 0, dz + .43), toast_mat(), .20); subdiv(s, 3, True); noise(s, .16, .9, seed=seed + k); c = box("cr", (9.66, 4.36, .34), (0, 0, dz + .43), crumb, .06); subdiv(c, 3, True); noise(c, .12, .4, seed=seed + k + 5); g += [s, c]
         ky = box("ky", (9.5, 4.25, .34), (0, 0, 1.0), kaya, .14); subdiv(ky, 3, True); noise(ky, .26, .8, seed=seed); g.append(ky)
         b = box("bt", (8.9, 3.75, .50), (.1, -.22, 1.38), BUTTER(), .08); subdiv(b, 2); noise(b, .08, 1.0, seed=seed); g.append(b)
+        if bites: g += bitten(g, bites, crumb, kaya)
         e = group("t", g); e.location = (x, y, z); e.rotation_euler = (0, 0, rot); return e
-    parts += [one(.9, .10, -.3, .9, 1), one(3.45, -.16, .2, .4, 4)]
+    parts.append(one(.9, .10, -.3, .9, 1, low))
+    if top is not None: parts.append(one(3.45, -.16, .2, .4, 4, top))
     return parts
 def toast_plate():
     s = saucer(); s.scale = (1.12, 1.12, 1); return [s] + toast_stack()
-def eggs():
+def eggs(stage=0):
+    """0 both eggs, 1 left yolk gone, 2 left egg gone, 3 only a runny bit of white, 4 clean dish with a smear of soy."""
     wh, bl = enamel("enamel_white2", (.92, .92, .88)), enamel("enamel_blue", (.02, .07, .30)); pr = spline([(0, .35), (2.8, .35), (4.4, .75), (5.9, 1.95), (6.5, 2.5)], 8)
     parts = [lathe("dish", pr, wh), lathe("dishu", [(6.5, 2.5), (5.9, 1.75), (4.4, .5), (2.9, 0), (0, .02)], wh), lathe("drim", [(6.5 + .17 * math.cos(a), 2.52 + .17 * math.sin(a)) for a in np.linspace(0, 6.2832, 12)], bl)]
     alb = mat("albumen", (.96, .95, .88), rough=.07, sss=.5, sss_r=(1, .95, .8), sss_scale=.6, coat=.8, alpha=.97); bm = bpy.data.metaballs.new("alb"); bm.resolution = bm.render_resolution = .16; bm.threshold = .5
-    for x, y, z, r in ((-1.9, .3, 1.15, 2.5), (1.8, -.1, 1.15, 2.6), (0, .8, 1.0, 2.6), (-.2, -1.6, .95, 2.2), (3.2, 1.0, 1.0, 1.7), (-3.4, -.7, 1.0, 1.7), (.2, 2.2, .95, 1.8)): e = bm.elements.new(); e.co = (x, y, z); e.radius = r; e.type = "ELLIPSOID"; e.size_x, e.size_y, e.size_z = 1, 1, .42
+    blobs = ((-1.9, .3, 1.15, 2.5), (1.8, -.1, 1.15, 2.6), (0, .8, 1.0, 2.6), (-.2, -1.6, .95, 2.2), (3.2, 1.0, 1.0, 1.7), (-3.4, -.7, 1.0, 1.7), (.2, 2.2, .95, 1.8))
+    blobs = {0: blobs, 1: ((-2.3, 1.1, .95, 1.9), (-3.3, -.8, .9, 1.5)) + blobs[1:5] + blobs[6:], 2: (blobs[1], (.5, .9, .9, 1.7), blobs[4], (.9, -1.4, .9, 1.7)), 3: ((2.2, .9, .8, 1.7), (1.0, -1.2, .78, 1.4), (3.2, -.2, .8, 1.3)), 4: ()}[stage]
+    for x, y, z, r in blobs: e = bm.elements.new(); e.co = (x, y, z); e.radius = r; e.type = "ELLIPSOID"; e.size_x, e.size_y, e.size_z = 1, 1, .42
+    if not blobs: e = bm.elements.new(); e.co = (3.4, 1.6, .6); e.radius = .5
     mo = bpy.data.objects.new("alb", bm); bpy.context.scene.collection.objects.link(mo); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(mo.evaluated_get(dg)); bpy.data.objects.remove(mo); a = bpy.data.objects.new("albm", me); bpy.context.scene.collection.objects.link(a); me.materials.clear(); me.materials.append(alb)
     for p in me.polygons: p.use_smooth = True
     subdiv(a, 1); noise(a, .22, 1.3); parts.append(a)
     yk = mat("yolk", (.98, .42, .025), rough=.08, sss=.5, sss_r=(1, .45, .08), sss_scale=.7, coat=.9)
-    for x, y in ((-1.9, .1), (1.85, -.25)): bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1.45, location=(x, y, 1.62)); o = bpy.context.object; o.scale = (1, .98, .62); [setattr(p, "use_smooth", True) for p in o.data.polygons]; o.data.materials.append(yk); noise(o, .10, 1.4); parts.append(o)
+    for x, y in {0: ((-1.9, .1), (1.85, -.25)), 1: ((1.85, -.25),), 2: ((1.85, -.25),)}.get(stage, ()): bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1.45, location=(x, y, 1.62)); o = bpy.context.object; o.scale = (1, .98, .62); [setattr(p, "use_smooth", True) for p in o.data.polygons]; o.data.materials.append(yk); noise(o, .10, 1.4); parts.append(o)
+    if stage in (1, 2, 3, 4):   # yolk runs when you break it
+        for x, y, sx, sy in (((-2.0, -.3, 1.5, .8), (-1.0, .4, .7, .5)) if stage < 3 else ((1.4, -.4, 1.3, .7), (2.4, .5, .6, .4), (-1.2, .1, .8, .3))): bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1, location=(x, y, .80 if stage > 2 else 1.02)); o = bpy.context.object; o.scale = (sx, sy, .10); [setattr(p, "use_smooth", True) for p in o.data.polygons]; o.data.materials.append(yk); noise(o, .16, .8, seed=stage); parts.append(o)
     soy = mat("soy", (.030, .008, .003), rough=.05, coat=.9); r = random.Random(2)
-    for x, y, z, s in ((.1, -.4, 1.72, .72), (.75, -1.5, 1.52, .55), (-.5, .7, 1.66, .5), (-1.1, -1.35, 1.55, .42), (2.6, 1.05, 1.62, .36), (.2, -1.0, 1.66, .5)): bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=s, location=(x, y, z)); o = bpy.context.object; o.scale = (1.35, .95, .12); [setattr(p, "use_smooth", True) for p in o.data.polygons]; o.data.materials.append(soy); noise(o, .10, .8); parts.append(o)
+    drops = ((.1, -.4, 1.72, .72), (.75, -1.5, 1.52, .55), (-.5, .7, 1.66, .5), (-1.1, -1.35, 1.55, .42), (2.6, 1.05, 1.62, .36), (.2, -1.0, 1.66, .5))
+    drops = {0: drops, 1: drops, 2: ((.6, -1.3, 1.30, .60), (2.6, 1.05, 1.55, .36), (-1.4, -.6, .74, .7), (-.2, .4, .92, .5)), 3: ((.2, -.6, .76, .9), (-1.6, .3, .74, .5), (1.6, -1.4, .95, .4)), 4: ((.1, -.4, .72, .9), (-1.6, .5, .74, .45), (1.7, .9, .78, .35))}[stage]
+    for x, y, z, s in drops: bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=s, location=(x, y, z)); o = bpy.context.object; o.scale = (1.35, .95, .12); [setattr(p, "use_smooth", True) for p in o.data.polygons]; o.data.materials.append(soy); noise(o, .10, .8); parts.append(o)
     pep = mat("pepper", (.42, .36, .28), rough=.9)
-    for i in range(70): x, y = r.gauss(-.2, 1.5), r.gauss(0, 1.0); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r.uniform(.028, .06), location=(x, y, 2.05 - .10 * (x * x + y * y) ** .5 + (.42 if min((x + 1.9) ** 2 + y * y, (x - 1.85) ** 2 + (y + .25) ** 2) < 1.2 else 0))); o = bpy.context.object; o.data.materials.append(pep); parts.append(o)
+    for i in range(70 if stage < 2 else 34): x, y = r.gauss(-.2 if stage < 2 else 1.4 if stage < 4 else 0, 1.5), r.gauss(0, 1.0); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r.uniform(.028, .06), location=(x, y, (2.05 if stage < 3 else 1.05 if stage < 4 else .80) - .10 * (x * x + y * y) ** .5 + (.42 if stage < 2 and min((x + 1.9) ** 2 + y * y, (x - 1.85) ** 2 + (y + .25) ** 2) < 1.2 else 0))); o = bpy.context.object; o.data.materials.append(pep); parts.append(o)
     return parts
 
 if __name__ == "__main__":

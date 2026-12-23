@@ -25,6 +25,8 @@ test('following the clues always makes the drink that was ordered', () => {
       if (st.id === 'vessel') m.vessel = st.tools[0];
       if (st.id === 'cond') m.cond = st.n;
       if (st.id === 'sugar') m.sugar = st.n;
+      if (st.id === 'milo') m.milo = st.n;
+      if (st.id === 'dino') m.dust = 1;
       if (st.id === 'halia') m.ginger = 1;
       if (st.id === 'guyou') m.butter = 1;
       if (st.pour && st.top) m.water = st.aim - L.volume(m); else if (st.pour) m[st.key] = st.aim;
@@ -43,7 +45,7 @@ test('sloppy pours inside the allowed range still make the right strength', () =
   for (const s of L.allSpecs()) for (const k of ['lo', 'hi']) {
     const m = L.blankMix();
     for (const st of L.stepsFor(s)) {
-      if (st.id === 'cond') m.cond = st.n; if (st.id === 'sugar') m.sugar = st.n;
+      if (st.id === 'cond') m.cond = st.n; if (st.id === 'sugar') m.sugar = st.n; if (st.id === 'milo') m.milo = st.n;
       if (st.pour && st.top) m.water = st.aim - L.volume(m); else if (st.pour) m[st.key] = st[k];
     }
     assert.equal(L.specOf(m).body, s.body, `${L.nameText(s)} at ${k}`);
@@ -64,6 +66,7 @@ test('spellings people actually use', () => {
   assert.equal(say('kopi poh'), 'Kopi Po');
   assert.equal(say('kopi kosong'), 'Kopi O Kosong', 'condensed milk cannot be sugarless');
   assert.equal(say('kopi teh peng'), 'Yuan Yang Peng');
+  assert.equal(say('milo dino'), 'Milo Dinosaur'); assert.equal(say('tak giu peng'), 'Milo Peng'); assert.equal(say('kopi milo peng'), 'Neslo Peng'); assert.equal(say('neslo'), 'Neslo'); assert.equal(say('milo kosong'), 'Milo O Kosong'); assert.equal(say('dinosaur'), 'Milo Dinosaur'); assert.equal(say('milo di lo'), 'Milo Gau');
   assert.equal(L.parse('latte').spec, null);
   assert.deepEqual(L.parse('kopi latte').unknown, ['latte']);
 });
@@ -72,13 +75,13 @@ test('links carry a name, in any script, and shrug off junk', () => {
   const s = L.parse('kopi c siew dai peng').spec;
   assert.equal(L.encodeLink(s, 'Mei Ling'), 'kopi-c-siew-dai-peng-by-mei-ling');
   for (const by of ['Mei Ling', 'JJ', '小明', 'Zoë', 'O’Brien', 'by by', 'Ah Beng 88']) {
-    const h = L.encodeLink(s, by); assert.match(h, /^[a-z0-9-]+$/); assert.deepEqual(L.decodeLink('#' + h), { spec: s, by });
+    const h = L.encodeLink(s, by); assert.match(h, /^[a-z0-9-]+$/); assert.deepEqual(L.decodeLink('#' + h), { spec: s, by, food: [] });
   }
   for (const bad of ['', '#', '#settings', '#latte', '#kopi-latte', '#' + 'a'.repeat(400), '#%E0%A4%A']) assert.equal(L.decodeLink(bad), null, bad);
 });
 
 test('wrong tools get a reply for every order and step', () => {
-  const tools = ['cup', 'mug', 'tall', 'bag', 'condensed', 'sugar', 'evap', 'kopi', 'teh', 'water', 'ice', 'butter', 'ginger', 'spoon', 'jug'];
+  const tools = ['cup', 'mug', 'tall', 'bag', 'condensed', 'sugar', 'milo', 'evap', 'kopi', 'teh', 'water', 'ice', 'butter', 'ginger', 'spoon', 'jug'];
   for (const s of L.POPULAR) { const m = L.blankMix(); for (const st of L.stepsFor(s)) for (const t of tools) { const r = L.slip(s, t, m, st); assert.ok(st.tools.includes(t) ? r === null : typeof r === 'string' && r.length > 5); } }
 });
 
@@ -100,4 +103,21 @@ test('sign rows come out even', () => {
   assert.deepEqual(L.evenRows([5], 1), { width: 5, cuts: [] });
   assert.equal(L.evenRows([1, 2], 3), null);
   assert.equal(L.evenRows([3, 3, 3], 3, 1).width, 3);
+});
+
+test('every word has English, and clues never assume you know the lingo', () => {
+  for (const [k, t] of Object.entries(L.TOKENS)) { assert.ok(t.mean && /^[a-zA-Z, ]+$/.test(t.mean), k); assert.ok(t.gloss.endsWith('.'), k); }
+  const teach = { peng: /iced|ice /i, tapau: /takeaway/i, siewdai: /less sweet/i, gahdai: /extra sweet/i, kosong: /no sugar/i, gau: /strong/i, po: /weak/i, dilo: /no water/i, tarik: /pulled/i };
+  for (const s of L.allSpecs()) { const all = L.stepsFor(s).map((x) => x.clue).join(' '); for (const k in teach) { const said = L.tokensOf(s).includes(k); if (said) assert.match(all, teach[k], `${L.nameText(s)} explains ${k}`); } if (s.milk === 'o') assert.match(all, /no milk/i, L.nameText(s)); }
+});
+
+test('food travels in the link, and old links still open', () => {
+  const s = L.parse('kopi').spec; assert.equal(L.encodeLink(s, 'Mei', ['eggs', 'toast']), 'kopi-with-toast-eggs-by-mei'); assert.deepEqual(L.decodeLink('#kopi-with-toast-eggs-by-mei'), { spec: s, by: 'Mei', food: ['toast', 'eggs'] });
+  assert.deepEqual(L.decodeLink('#kopi-with-eggs'), { spec: s, by: '', food: ['eggs'] }); assert.deepEqual(L.decodeLink('#kopi-by-mei').food, []); assert.equal(L.decodeLink('#kopi-with-laksa'), null);
+  for (const by of ['With Love', 'Toast', '小明']) assert.deepEqual(L.decodeLink('#' + L.encodeLink(s, by, ['toast'])), { spec: s, by, food: ['toast'] });
+});
+
+test('powder on ice is a dinosaur; powder in the cup is just Milo', () => {
+  const m = { ...L.blankMix(), vessel: 'tall', cond: 2, milo: 2, water: 0.8 }; assert.equal(L.nameText(L.specOf(m)), 'Milo'); assert.equal(L.nameText(L.specOf({ ...m, ice: 5 })), 'Milo Peng');
+  assert.equal(L.nameText(L.specOf({ ...m, ice: 5, dust: 1 })), 'Milo Dinosaur'); assert.equal(L.specOf({ ...L.blankMix(), milo: 2 }), null, 'dry powder is not a drink'); assert.equal(L.nameText(L.specOf({ ...m, water: 0.3, kopi: 0.5 })), 'Neslo');
 });

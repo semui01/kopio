@@ -1,7 +1,7 @@
 // Every sound is made on the spot: pouring that rises in pitch as the cup fills, spoon on porcelain, ice on glass.
 export class Sound {
   constructor() { this.on = true; try { this.on = localStorage.getItem('kopio.sound') !== 'off'; } catch {} this.ctx = null; this.last = {}; }
-  toggle() { this.on = !this.on; try { localStorage.setItem('kopio.sound', this.on ? 'on' : 'off'); } catch {} if (this.on) this.wake(); else if (this.stream) this.stream.g.gain.value = 0; return this.on; }
+  toggle() { this.on = !this.on; try { localStorage.setItem('kopio.sound', this.on ? 'on' : 'off'); } catch {} if (this.on) this.wake(); else this.hush(); return this.on; }
   /** Browsers only allow sound after a touch, so this is called from the first one. */
   wake() {
     if (!this.on) return; if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -12,11 +12,16 @@ export class Sound {
   hiss(t, dur, g, type, f, q = 0.8, f2) { const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); b.Q.value = q; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + Math.min(0.02, dur / 4)); a.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b); b.connect(a); a.connect(this.out); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
   chime(parts, v, spread = 0.03) { const t = this.ctx.currentTime, d = 1 + (Math.random() - 0.5) * spread; for (const [f, dur, g] of parts) this.tone(f * d, t, dur, g * v); }
 
+  /** Called every frame while something flows. It works like a dead man's switch: each call also books its own fade-out, so if the calls
+      stop for any reason (you let go, the page is hidden, a sheet opens) the sound stops by itself within a moment. */
   pour(flow, key, fill) {
-    if (!this.on || !this.ctx || this.ctx.state !== 'running') return; const c = this.ctx, t = c.currentTime;
-    if (!this.stream) { if (!flow) return; const s = c.createBufferSource(), hi = c.createBiquadFilter(), re = c.createBiquadFilter(), g = c.createGain(), r = c.createGain(); s.buffer = this.noise; s.loop = true; hi.type = 'bandpass'; hi.Q.value = 0.7; re.type = 'bandpass'; re.Q.value = 7; g.gain.value = 0; r.gain.value = 1.5; s.connect(hi); s.connect(re); re.connect(r); hi.connect(g); r.connect(g); g.connect(this.out); s.start(); this.stream = { s, hi, re, g }; }
-    const q = this.stream, thin = key === 'evap'; q.g.gain.setTargetAtTime(flow * (thin ? 0.045 : 0.13), t, flow ? 0.05 : 0.035); q.hi.frequency.setTargetAtTime((thin ? 2600 : 1500) + fill * 900, t, 0.08); q.re.frequency.setTargetAtTime(330 + fill * fill * 950 + Math.sin(t * 31) * 25, t, 0.05);
+    const q = this.stream; if (!flow) { this.hush(); return; } if (!this.on || !this.ctx || this.ctx.state !== 'running') return; const c = this.ctx, t = c.currentTime;
+    if (!q) { const s = c.createBufferSource(), hi = c.createBiquadFilter(), re = c.createBiquadFilter(), g = c.createGain(), r = c.createGain(); s.buffer = this.noise; s.loop = true; hi.type = 'bandpass'; hi.Q.value = 0.7; re.type = 'bandpass'; re.Q.value = 7; g.gain.value = 0; r.gain.value = 1.5; s.connect(hi); s.connect(re); re.connect(r); hi.connect(g); r.connect(g); g.connect(this.out); s.start(); this.stream = { s, hi, re, g }; return this.pour(flow, key, fill); }
+    const thin = key === 'evap', g = q.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(flow * (thin ? 0.045 : 0.13), t, 0.05); g.setTargetAtTime(0, t + 0.16, 0.05); g.setValueAtTime(0, t + 0.62); this.flowing = true;
+    q.hi.frequency.setTargetAtTime((thin ? 2600 : 1500) + fill * 900, t, 0.08); q.re.frequency.setTargetAtTime(330 + fill * fill * 950 + Math.sin(t * 31) * 25, t, 0.05);
   }
+  /** Silence the pour now. */
+  hush() { if (!this.stream || !this.flowing) return; this.flowing = false; const t = this.ctx.currentTime, g = this.stream.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.035); g.setValueAtTime(0, t + 0.4); }
   ting(v = 1, type) { if (!this.ok('ting', 0.05)) return; this.chime(type === 'cup' ? [[2790, 0.20, 0.10], [4380, 0.13, 0.06], [6900, 0.07, 0.03]] : [[2240, 0.32, 0.08], [3910, 0.24, 0.06], [6050, 0.12, 0.03]], v, 0.06); }
   clink(v = 1, type) { if (!this.ok('clink', 0.06)) return; const t = this.ctx.currentTime; this.hiss(t, 0.07, 0.22 * v, 'lowpass', 420); this.chime(type === 'bag' ? [[180, 0.08, 0.12]] : [[1320, 0.10, 0.09], [2510, 0.13, 0.07], [4020, 0.07, 0.04]], v); }
   ice(v = 1) { if (!this.ok('ice', 0.045)) return; const t = this.ctx.currentTime, f = 2900 + Math.random() * 1900; this.tone(f, t, 0.07, 0.08 * v); this.tone(f * 1.63, t, 0.045, 0.05 * v); this.hiss(t, 0.03, 0.08 * v, 'highpass', 4200); }
@@ -31,5 +36,10 @@ export class Sound {
   slip() { if (!this.ok('slip', 0.25)) return; const t = this.ctx.currentTime; this.hiss(t, 0.05, 0.16, 'highpass', 2600); this.hiss(t + 0.13, 0.05, 0.16, 'highpass', 2600); }
   wipe(v = 1) { if (!this.ok('wipe', 0.11)) return; this.hiss(this.ctx.currentTime, 0.16, 0.15 * v, 'bandpass', 1300, 0.7, 2300); }
   good() { if (!this.ok('good', 0.1)) return; const t = this.ctx.currentTime; this.tone(1318, t, 0.16, 0.06); this.tone(1760, t + 0.075, 0.26, 0.06); }
+  sip(v = 1) { if (!this.ok('sip', 0.22)) return; const t = this.ctx.currentTime; for (let i = 0; i < 6; i++) this.hiss(t + i * 0.045, 0.05, (0.05 + i * 0.012) * v, 'bandpass', 900 + i * 260, 2.2, 1300 + i * 300); this.tone(240, t + 0.33, 0.11, 0.16 * v, 'sine', 105); }
+  gurgle() { if (!this.ok('gurgle', 0.5)) return; const t = this.ctx.currentTime; for (let i = 0; i < 9; i++) { this.hiss(t + i * 0.055 + Math.random() * 0.02, 0.045, 0.12, 'bandpass', 500 + Math.random() * 900, 3); this.tone(150 + Math.random() * 160, t + i * 0.055, 0.04, 0.05, 'triangle'); } }
+  crunch(v = 1) { if (!this.ok('crunch', 0.12)) return; const t = this.ctx.currentTime; for (let i = 0; i < 7; i++) this.hiss(t + i * 0.024 + Math.random() * 0.012, 0.028 + Math.random() * 0.03, (0.30 - i * 0.03) * v, 'bandpass', 1500 + Math.random() * 2600, 1.4); this.hiss(t, 0.09, 0.16 * v, 'lowpass', 500); }
+  squish() { if (!this.ok('squish', 0.12)) return; const t = this.ctx.currentTime; this.hiss(t, 0.16, 0.16, 'bandpass', 520, 2.4, 1500); this.tone(300, t + 0.05, 0.1, 0.12, 'sine', 150); this.tone(210, t + 0.2, 0.09, 0.09, 'sine', 110); }
+  powder() { if (!this.ok('powder', 0.2)) return; const t = this.ctx.currentTime; for (let i = 0; i < 3; i++) this.hiss(t + i * 0.1, 0.16, 0.075, 'bandpass', 2300, 0.6); }
   bell() { if (!this.ok('bell', 0.3)) return; this.chime([[2093, 1.7, 0.16], [4210, 1.1, 0.07], [6320, 0.6, 0.035], [1046, 0.5, 0.04]], 1, 0); }
 }
