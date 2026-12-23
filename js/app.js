@@ -42,10 +42,18 @@ const stage = new Stage({ canvas: $('hand'), art, sound, hooks: {
   change: (m, what) => changed(m, what), slip(msg, id) { say(msg, 'no'); sound.slip(); navigator.vibrate?.(18); if (order && mode === 'order') { order.slips++; order.miss++; if (order.miss >= 2) hint(true); } else if (msg.startsWith('Need a cup')) glow(['cup', 'mug', 'tall', 'bag']); },
   dip(n) { say(['', 'That’s one. Two more.', 'Smells good. One more.', 'That’s the stuff.'][Math.min(3, n)]); navigator.vibrate?.(12); idle = 0; },
   brewed() { store.set('brewed', true); if (!stage.cup) prompt(); buttons(); }, placed(t) { navigator.vibrate?.(10); idle = 0; if (mode !== 'order') say({ cup: 'The classic flower cup. Now put something in.', mug: 'Glass mug, so you can see everything. Now put something in.', tall: 'Tall glass: that one is for ice. Now put something in.', bag: 'Ta pau means takeaway. Fill it, then pull the string to tie it.' }[t]); buttons(); },
-  full() { say('Full already! It’s going all over the counter.', 'no'); }, home(id) { const i = items[id]; if (i) i.btn.classList.remove('gone'); }, away(id) { const i = items[id]; if (i) i.btn.classList.add('gone'); },
+  noRoom: (id) => mode !== 'order' && ['kopi', 'teh', 'water', 'evap', 'condensed', 'milo', 'ice'].includes(id) && !(id === 'milo' && stage.mix.ice >= 3),   // dry powder sits on top of the ice
+  /** A full cup says so every time you try, not just once. fresh: a new try. refused: nothing went in or over (you tapped, and the pot shook its head). */
+  full(what, fresh, refused) {
+    if (fresh) {
+      const n = chatter.over = (chatter.over || 0) + 1, thing = { kopi: 'kopi', teh: 'teh', water: 'hot water', evap: 'evaporated milk', condensed: 'condensed milk', milo: 'Milo', ice: 'ice' }[what] || 'more', sinks = ['condensed', 'milo', 'ice'].includes(what);
+      chatter.full = refused ? `${n === 1 ? 'Full already' : 'Still full'}! No room for ${thing}.` : n === 1 ? 'Full already! It’s going all over the counter.' : sinks ? `Still full! The ${thing} pushed some out.` : n % 2 ? 'Aiyo, still full! The towel is on the shelf.' : `Still full! No room for ${thing}.`; sound.slip(); navigator.vibrate?.(18);
+    }
+    say(chatter.full, 'no'); idle = 0;
+  }, home(id) { const i = items[id]; if (i) i.btn.classList.remove('gone'); }, away(id) { const i = items[id]; if (i) i.btn.classList.add('gone'); },
   slot, pulled(n, high) { if (!high) say('Higher! Lift the mug, let it fall.', 'no'); else if (mode !== 'order' || n < 3) say(n === 1 ? 'One pull. Look at the bubbles. Again.' : n === 2 ? 'Two. Now it’s properly tarik.' : 'Three pulls. Nice and frothy.'); },
   dropped(id) { if (mode !== 'order') say(id === 'toast' ? 'Kaya toast. Now it’s breakfast.' : 'Soft-boiled eggs, dark soy, white pepper. Correct.'); }, drank: (left) => drank(left), ate: (id, left) => ate(id, left), finished: () => finished(),
-  spill() { if (order) order.spills++; if (!stage.flood) say('Aiyo, spilled. The towel is on the shelf.', 'no'); },
+  spill() { if (order) order.spills++; if (!stage.flooding) say('Aiyo, spilled. The towel is on the shelf.', 'no'); },
 } });
 stage.calm = calm; if (store.get('brewed', false)) stage.brewed = true;
 
@@ -55,7 +63,7 @@ function slot(id) {
 
 // ------------------------------------------------------------------ talking
 let sayT = 0;
-function say(text, tone = '') { const p = $('say'); if (p.textContent === text && p.className.startsWith(tone || ' ')) return; p.textContent = text; p.className = tone; void p.offsetWidth; p.classList.add('pop'); sayT = tone === 'no' ? 2.6 : 0; }
+function say(text, tone = '') { const p = $('say'); if (p.textContent === text && p.className.startsWith(tone || ' ')) { if (tone === 'no') sayT = 2.6; return; } p.textContent = text; p.className = tone; void p.offsetWidth; p.classList.add('pop'); sayT = tone === 'no' ? 2.6 : 0; }
 /** What to do next when nothing else needs saying. */
 function prompt() {
   if (mode === 'order' && order) { say(stage.brew ? 'Order in! First, brew. Pull the sock up and down, three times.' : order.steps[order.i].clue); return; }
@@ -98,8 +106,8 @@ let signH = 0; const signEnd = () => (signH ||= Math.max(1, $('name').getBoundin
 function changed(m, what) {
   if (table) return;
   const before = shown, s = L.specOf(m); spec = s; const toks = s ? L.tokensOf(s) : [];
-  if (mode === 'order' && order) { if (['evap', 'kopi', 'teh', 'water', 'cond', 'sugar', 'stir', 'ice', 'pull', 'tie', 'vessel', 'butter', 'ginger', 'milo', 'dino'].includes(what)) idle = 0; } else { light(toks); if (!sayT || what !== 'water') chatter(m, what, before, toks); }
-  if (m.mixed < 0.9) chatter.st = 0; if (what === 'vessel' && !L.volume(m)) { chatter.n = chatter.food = 0; } gauge(); buttons(); idle = 0;
+  if (mode === 'order' && order) { if (['evap', 'kopi', 'teh', 'water', 'cond', 'sugar', 'stir', 'ice', 'pull', 'tie', 'vessel', 'butter', 'ginger', 'milo', 'dino'].includes(what)) idle = 0; } else { light(toks); if (!stage.flooding && (!sayT || what !== 'water')) chatter(m, what, before, toks); }
+  if (m.mixed < 0.9) chatter.st = 0; if (what === 'vessel' && !L.volume(m)) { chatter.n = chatter.food = chatter.over = 0; } gauge(); buttons(); idle = 0;
 }
 function buttons() {
   if (table) { $('main').hidden = $('again').hidden = true; return; }
@@ -119,7 +127,7 @@ function gauge() {
 // ------------------------------------------------------------------ orders and clues
 function startOrder(s) { mode = 'order'; order = { spec: L.tidy(s), steps: L.stepsFor(s), i: 0, slips: 0, spills: 0, miss: 0 }; modeButtons(); fresh(); }
 function fresh() {
-  queue = []; chatter.n = 0; chatter.st = 0; for (const i of Object.values(items)) i.btn.classList.remove('gone'); unglow(); stage.reset(); spec = null; serving = false; if (order) Object.assign(order, { i: 0, slips: 0, spills: 0, miss: 0 });
+  queue = []; chatter.n = chatter.st = chatter.over = 0; for (const i of Object.values(items)) i.btn.classList.remove('gone'); unglow(); stage.reset(); spec = null; serving = false; if (order) Object.assign(order, { i: 0, slips: 0, spills: 0, miss: 0 });
   if (!stage.brewed) { const k = order?.spec.base === 'teh' ? 'teh' : 'kopi'; stage.startBrew(k); items[k]?.btn.classList.add('gone'); } shown = []; if (mode === 'order' && order) lightOrder(); else light([]); dots(); gauge(); buttons(); prompt(); idle = 0;
 }
 function dots() { const on = mode === 'order' && !!order; $('chitbar').hidden = !on; if (on) $('dots').replaceChildren(...order.steps.map((_, i) => el('li', { className: i < order.i ? 'd' : i === order.i ? 'n' : '' }))); $('hint').hidden = !on; }

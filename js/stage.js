@@ -18,6 +18,7 @@ for (const v of Object.values(VESSELS)) { // height for a given amount of liquid
   const n = 160, top = v.brim + 0.6, cum = [0]; for (let i = 1; i <= n; i++) { const z = lerp(v.z0, top, (i - 0.5) / n); cum.push(cum[i - 1] + v.r(z) ** 2); }
   const fi = ((v.full - v.z0) / (top - v.z0)) * n, unit = lerp(cum[Math.floor(fi)], cum[Math.ceil(fi)], fi % 1);
   v.levelAt = (f) => { const t = f * unit; let i = 0; while (i < n && cum[i + 1] < t) i++; return i >= n ? top : lerp(v.z0, top, (i + (t - cum[i]) / (cum[i + 1] - cum[i])) / n); }; v.max = Math.max(...Array.from({ length: 30 }, (_, i) => v.r(lerp(v.z0, v.brim, i / 29))));
+  let lo = 0, hi = 4; for (let i = 0; i < 40; i++) { const q = (lo + hi) / 2; if (v.levelAt(q) < v.brim + 0.15) lo = q; else hi = q; } v.hold = lo;   // the most it takes before anything runs over
 }
 const ICE_VOL = 0.047;
 
@@ -127,7 +128,7 @@ export class Stage {
     this.fluid = new Fluid(); this.skin = new Skin(); this.painter = new Painter(); this.brewed = false; this.reset();
   }
   reset() {
-    Object.assign(this, { mix: blankMix(), cup: null, level: 0, froth: 0, cubes: [], floats: [], oil: [], parcels: [], bits: [], spills: [], bubbles: [], steam: [], tool: null, homing: [], script: null, tie: 0, pull: null, carry: null, ripple: 0, blend: 0, held: 0, sides: [], still: 0, pulls: 0, dirty: true, served: false, table: null, sip: null, chew: null, leaving: null, stain: 0 });
+    Object.assign(this, { mix: blankMix(), cup: null, level: 0, froth: 0, cubes: [], floats: [], oil: [], parcels: [], bits: [], spills: [], bubbles: [], steam: [], tool: null, homing: [], script: null, tie: 0, pull: null, carry: null, ripple: 0, blend: 0, held: 0, sides: [], still: 0, pulls: 0, dirty: true, served: false, table: null, sip: null, chew: null, leaving: null, stain: 0, flood: -9, floodSaid: -9, floodOf: '', added: '' });
     this.sound?.hush();
     this.fluid.reset(); this.skin.reset(); this.painter.bodyDone = 0; this.painter.topDone = false;
   }
@@ -273,7 +274,7 @@ export class Stage {
     const d = t.d, S = this.S; t.age += dt; t.k = Math.min(1, t.k + dt / 0.26); const e = ease(t.k), g = t.touch ? d.touch : d.mouse; let x = this.ptr.x + lerp(t.off0.x, -g[0] * S, e), y = this.ptr.y + lerp(t.off0.y, -g[1] * S, e);
     const m = this.cup && this.mouth(), works = m && !['vessel', 'side', 'drop', 'wipe'].includes(d.kind); let over = works && t.k > 0.55 && x > m.x - m.r * 1.2 && x < m.x + m.r * 2.2 && y < m.y + 3 * S && y > m.y - 34 * S;
     if (d.kind === 'stir') over = works && t.k > 0.55 && Math.abs(x - m.x) < m.r * 1.5 && y > m.y - 2.6 * S && y < this.cupY() + 1 * S;
-    const no = over ? this.hooks.gate(t.id) : null; if (over && !t.checked) { t.checked = true; if (no) { t.refused = true; t.shake = 0.42; this.hooks.slip(no, t.id); } } if (!over && t.checked && (!m || Math.abs(x - m.x) > m.r * 2.4 || y < m.y - 34 * S || y > m.y + 4 * S || d.kind === 'stir')) { t.checked = false; t.refused = false; t.stop = false; } const go = over && !no && !t.refused && !t.stop;
+    const no = over ? this.hooks.gate(t.id) : null; if (over && !t.checked) { t.checked = true; if (no) { t.refused = true; t.shake = 0.42; this.hooks.slip(no, t.id); } else if (this.script && this.brimful && this.hooks.noRoom(t.id)) { t.refused = true; t.shake = 0.42; this.over(t.id, true); } } if (!over && t.checked && (!m || Math.abs(x - m.x) > m.r * 2.4 || y < m.y - 34 * S || y > m.y + 4 * S || d.kind === 'stir')) { t.checked = false; t.refused = false; t.stop = false; } const go = over && !no && !t.refused && !t.stop;
     t.over = over;
     if (over && d.kind !== 'stir') y = Math.min(y, m.y - (d.kind === 'jug' ? 0.7 : 1.0) * S);
     if (d.kind === 'pour' || d.kind === 'jug') this.tipPot(t, dt, go, m, x, y); else if (d.kind === 'dose') this.tipSpoon(t, dt, go, m, x); else if (d.kind === 'scoop') this.tipScoop(t, dt, go, m, x); else if (d.kind === 'stir') { const p = this.stir(t, dt, go, m, x, y); x = p.x; y = p.y; } else if (d.kind === 'wipe') this.wipe(t, dt, x, y); else t.th += (0 - t.th) * near(10, dt);
@@ -329,16 +330,22 @@ export class Stage {
   hue(p) { return p.key === 'back' ? css(averageTint(this.mix)) : p.key === 'water' ? 'rgba(214,232,232,.75)' : css(STREAM[p.key]); }
   land(p, m, V) {
     const S = this.S, nx = clamp((p.x - m.x) / (V.r(Math.max(this.level, V.z0 + 0.3)) * S), -0.9, 0.9), z01 = clamp((this.level - V.z0) / (V.brim - V.z0)), h = (p.y - p.y0) / S, sp = Math.min(1, h / 16), x01 = 0.5 + nx * 0.46;
-    if (p.key === 'condensed') { this.mix.cond = Math.min(9, this.mix.cond + p.dv); if (volume(this.mix) - this.mix.cond * COND_VOL > 0.02) { this.fluid.splat(x01, Math.max(0.02, z01 - 0.05), 0.045, 0, -16, 0, 0.5); this.skin.splat(nx, 0, 0.10, 0, 0, 0.22); } this.ripple = Math.max(this.ripple, 0.15); if (rnd() < dt60(4)) this.sound?.plop(0.12); this.mix.mixed = Math.min(this.mix.mixed, 0.4); this.touchMix('cond'); return; }
+    if (p.key === 'condensed') { this.added = 'condensed'; this.mix.cond = Math.min(9, this.mix.cond + p.dv); if (volume(this.mix) - this.mix.cond * COND_VOL > 0.02) { this.fluid.splat(x01, Math.max(0.02, z01 - 0.05), 0.045, 0, -16, 0, 0.5); this.skin.splat(nx, 0, 0.10, 0, 0, 0.22); } this.ripple = Math.max(this.ripple, 0.15); if (rnd() < dt60(4)) this.sound?.plop(0.12); this.mix.mixed = Math.min(this.mix.mixed, 0.4); this.touchMix('cond'); return; }
     if (p.key === 'back') { this.fluid.splat(x01, z01 - 0.03, 0.08, rnd(-14, 14), -30 * (0.4 + sp)); this.skin.burst(nx, 0, 0.18, 0.7 + sp, 0, 0.05 + 0.10 * sp); this.froth = Math.min(1, this.froth + p.dv * (0.10 + 0.42 * sp)); this.blend = 1; this.mix.mixed = Math.min(1, this.mix.mixed + p.dv * 0.6); this.ripple = 1; this.still = 0; this.foam(nx, 0.6); return; }
     const top = V.levelAt(volume(this.mix) + this.iceVol() + p.dv), cap = this.hooks.limit(p.id, !!this.script); const v = cap ? (cap.key === 'total' ? volume(this.mix) : this.mix[cap.key]) : 0; let dv = cap ? Math.min(p.dv, Math.max(0, cap.max + 0.004 - v)) : p.dv;
-    if (top >= V.brim) { dv = 0; this.spill(this.cup.x + (rnd() < 0.5 ? -1 : 1) * rnd(0.5, 1) * (V.half + 1) * S, p.dv, this.hue(p)); if (!this.flood) { this.flood = 1; this.hooks.full(); } } else if (top < V.brim - 0.3) this.flood = 0;
+    if (top >= V.brim) { dv = 0; this.spill(this.cup.x + (rnd() < 0.5 ? -1 : 1) * rnd(0.5, 1) * (V.half + 1) * S, p.dv, this.hue(p)); this.over(p.key); }
     if (dv > 0) { this.mix[p.key] += dv; this.touchMix(p.key); if (p.key !== 'evap') this.poured = this.time; }
     if (p.key === 'evap') { this.fluid.splat(x01, z01 - 0.02, 0.05, rnd(-5, 5), -20, 0.42); this.skin.burst(nx, 0, 0.17, 0.55, 0.32); this.mix.mixed = Math.min(this.mix.mixed, 0.5); }
     else { this.fluid.splat(x01, z01 - 0.03, 0.065, rnd(-9, 9), -(9 + 16 * sp) * (this.mix.cond && this.mix.mixed < 0.4 ? 0.45 : 1)); this.skin.burst(nx, 0, 0.15, 0.45 + 0.6 * sp, 0, p.key === 'water' ? 0 : 0.015 + 0.05 * sp); if (rnd() < 0.12 + 0.3 * sp) this.foam(nx, 0.35); }
     this.ripple = Math.max(this.ripple, 0.55 + 0.4 * sp); this.still = 0;
   }
   foam(nx, k) { if (this.bubbles.length < 70) this.bubbles.push({ a: rnd(TAU), q: clamp(Math.abs(nx) + rnd(0.1, 0.5), 0, 0.96), r: rnd(0.06, 0.2) * (0.7 + k), life: rnd(2, 9), v: rnd(-0.4, 0.4) }); }
+  /** Full to the brim? */
+  get brimful() { return !!this.V && this.level >= this.V.brim - 0.12; }
+  /** Something didn't fit just now. */
+  get flooding() { return this.time - this.flood < 0.6; }
+  /** It doesn't fit: say so at every new try, and go on saying it for as long as it goes on. */
+  over(what, refused = false) { const fresh = !this.flooding || what !== this.floodOf; this.flood = this.time; this.floodOf = what; if (fresh || this.time - this.floodSaid > 2) { this.floodSaid = this.time; this.hooks.full(what, fresh, refused); } }
   spill(x, dv, color) { let s = this.spills.find((q) => Math.abs(q.x - x) < (1.6 + q.r) * this.S); if (!s) { if (this.spills.length > 9) return; s = { x, y: this.baseY + rnd(0.4, 2.2) * this.S, r: 0.3, area: 0, color, seed: rnd(9), age: 0 }; this.spills.push(s); } s.area += dv * 26; if (!s.told && s.area > 0.45) { s.told = true; this.hooks.spill(); }   // a drip off the spout is not a spill
     s.r = Math.min(4.2, Math.max(s.r, Math.sqrt(s.area + 0.1))); s.color = color; s.age = 0; }
 
@@ -349,9 +356,9 @@ export class Stage {
       if (b.in === 2) { if (b.y >= b.floor) continue; keep.push(b); continue; }
       if (m && b.in === 0 && b.y >= m.y) b.in = Math.abs(b.x - m.x) < m.r * (b.type === 'grain' ? 1.02 : 0.96) && !this.mix.tied ? 1 : -1; if (!m) b.in = -1;
       if (b.in === 1) {
-        if (b.type === 'cube') { this.cubes.push({ x: clamp((b.x - m.x) / S, -2, 2), z: Math.max(V.z0 + 1, (this.cupY() - b.y) / (S * CE)), d: [-0.7, 0.7, -0.2, 0.5, -0.5, 0.2][this.cubes.length % 6], vx: b.vx / S, vz: -b.vy / S / CE, a: b.a, va: b.va, i: b.i, s: 1.04 }); this.mix.ice = this.cubes.length; this.touchMix('ice'); continue; }
+        if (b.type === 'cube') { this.added = 'ice'; this.cubes.push({ x: clamp((b.x - m.x) / S, -2, 2), z: Math.max(V.z0 + 1, (this.cupY() - b.y) / (S * CE)), d: [-0.7, 0.7, -0.2, 0.5, -0.5, 0.2][this.cubes.length % 6], vx: b.vx / S, vz: -b.vy / S / CE, a: b.a, va: b.va, i: b.i, s: 1.04 }); this.mix.ice = this.cubes.length; this.touchMix('ice'); continue; }
         const y1 = this.surfY(); if (b.y >= y1) {
-          if (b.type === 'grain') { if (b.what === 'milo') { const top = this.mix.ice >= 3 && volume(this.mix) > 0.45; this.mix[top ? 'dust' : 'milo'] = Math.min(9, this.mix[top ? 'dust' : 'milo'] + b.dv); if (!top) this.mix.mixed = Math.min(this.mix.mixed, 0.3); this.touchMix(top ? 'dino' : 'milo'); } else { this.mix.sugar += b.dv; this.touchMix('sugar'); } if (rnd() < 0.2) this.ripple = Math.max(this.ripple, 0.12); continue; } if (b.type === 'drip') { this.ripple = Math.max(this.ripple, 0.3); continue; }
+          if (b.type === 'grain') { if (b.what === 'milo') { this.added = 'milo'; const top = this.mix.ice >= 3 && volume(this.mix) > 0.45; this.mix[top ? 'dust' : 'milo'] = Math.min(9, this.mix[top ? 'dust' : 'milo'] + b.dv); if (!top) this.mix.mixed = Math.min(this.mix.mixed, 0.3); this.touchMix(top ? 'dino' : 'milo'); } else { this.mix.sugar += b.dv; this.touchMix('sugar'); } if (rnd() < 0.2) this.ripple = Math.max(this.ripple, 0.12); continue; } if (b.type === 'drip') { this.ripple = Math.max(this.ripple, 0.3); continue; }
           const nx = (b.x - m.x) / m.r; this.floats.push({ kind: b.type, x: ((b.x - m.x) / S) * 0.6, d: rnd(-0.3, 0.4), k: 1, a: rnd(-0.2, 0.2) }); this.mix[b.type]++; this.touchMix(b.type); this.sound?.plop(0.9); this.ripple = 1; this.skin.burst(nx, 0, 0.3, 1.4); this.splash(b.x, y1, 7); continue;
         }
       } else if (b.in === -1 && b.y >= this.baseY + 0.4 * S) {
@@ -364,7 +371,9 @@ export class Stage {
   splash(x, y, n) { for (let i = 0; i < n; i++) this.bits.push({ type: 'drip', x: x + rnd(-1, 1) * this.S, y: y - 2, vx: rnd(-26, 26) * this.S, vy: -rnd(40, 105) * this.S, in: 0, col: css(averageTint(this.mix)), r: rnd(0.06, 0.15) }); }
 
   stepDrink(dt) {
-    const V = this.V, m = this.mix, F = this.fluid; if (!V) return; const vol = volume(m), base = vol * (1 - 0.86 * this.held) + this.iceVol(), goal = vol > 0.001 ? V.levelAt(base) : V.z0; this.level += (Math.max(goal, V.z0) - this.level) * near(this.held > 0 ? 16 : 9, dt); if (this.level < V.z0) this.level = V.z0;
+    const V = this.V, m = this.mix, F = this.fluid; if (!V) return; const vol = volume(m), base = vol * (1 - 0.86 * this.held) + this.iceVol(), extra = base - V.hold, thin = m.kopi + m.teh + m.water + m.evap, goal = vol > 0.001 ? V.levelAt(base) : V.z0; this.level += (Math.max(goal, V.z0) - this.level) * near(this.held > 0 ? 16 : 9, dt); if (this.level < V.z0) this.level = V.z0;
+    if (extra > 0.0005 && thin > extra && !this.table) { // a spoon of milk or a scoop of ice into a full cup pushes that much drink over the side
+      const k = 1 - extra / thin; for (const n of ['kopi', 'teh', 'water', 'evap']) m[n] *= k; this.spill(this.cup.x + (rnd() < 0.5 ? -1 : 1) * rnd(0.6, 1) * (V.half + 1) * this.S, extra, css(averageTint(m))); this.touchMix('brim'); this.over(this.added || 'more'); }
     // ice bobs, knocks and settles
     for (const c of this.cubes) { const r = 1.12, f = vol > 0.02 ? clamp((this.level - (c.z - r)) / (2 * r)) : 0; c.vz += (-420 + 420 * (f / 0.60)) * dt; const k = Math.exp(-dt * (0.6 + 6 * f)); c.vx *= k; c.vz *= k; c.va *= Math.exp(-dt * (1 + 5 * f)); c.x += c.vx * dt; c.z += c.vz * dt; c.a += c.va * dt + Math.sin(this.time * 1.3 + c.i) * 0.0006; const lim = V.r(clamp(c.z, V.z0, V.brim)) - 0.42 - r * 0.92; if (Math.abs(c.x) > lim) { if (Math.abs(c.vx) > 12) this.sound?.ice(0.5); c.x = Math.sign(c.x) * Math.max(0, lim); c.vx *= -0.35; } if (c.z < V.z0 + r * 0.9) { if (c.vz < -40) this.sound?.ice(0.9); c.z = V.z0 + r * 0.9; c.vz *= -0.2; c.va *= 0.6; } }
     for (let it = 0; it < 3; it++) for (let i = 0; i < this.cubes.length; i++) for (let j = i + 1; j < this.cubes.length; j++) { const a = this.cubes[i], b = this.cubes[j], dx = b.x - a.x || 0.01, dz = b.z - a.z || 0.01, q = Math.hypot(dx, dz), min = 1.12 * (Math.abs(a.d - b.d) > 0.9 ? 1.42 : 1.84); if (q < min) { const p = ((min - q) / q) * 0.5; a.x -= dx * p; b.x += dx * p; a.z -= dz * p; b.z += dz * p; if (Math.abs(a.vz - b.vz) > 40 && it === 0) this.sound?.ice(0.4); const vx = (a.vx + b.vx) / 2, vz = (a.vz + b.vz) / 2; a.vx = b.vx = vx; a.vz = b.vz = vz; } }
