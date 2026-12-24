@@ -15,6 +15,8 @@ There are two china cups on the shelf: one with orchids, and the old-school kopi
 
 The making page has two backgrounds: a tiled wall, or, with the picture button, the kopi shop beyond the counter, where your customers are waiting.
 
+Your friend sits at a round marble table by a window, with a street of shophouses outside. The same picture button closes the shutters and brings back the tiled wall.
+
 It speaks English, 中文 and 日本語. The A文 button at the top switches at any moment without disturbing your drink, and a phone set to Chinese or Japanese opens in that language by itself. The kopi words stay the same everywhere, since they are what you say at the counter; what they mean is in your language. Orders can be typed in all three (*kopi o peng*, 咖啡乌冰, アイスコーヒー).
 
 It works with a mouse, a finger or the keyboard, on two layouts: a full stall front on a computer, and a counter with sliding shelves on a phone.
@@ -41,7 +43,7 @@ npm test                 # naming rules, clues and links, over every possible or
 # in a real browser (these need Playwright)
 node tests/e2e.mjs       # plays whole orders, one clue at a time
 node tests/language.mjs  # all three languages on six shapes of screen: nothing left in English, nothing cut off
-node tests/view.mjs      # both backgrounds on nine shapes of screen; nothing covers the words
+node tests/view.mjs      # the backgrounds, at the stall and at the friend's table, on nine shapes of screen; nothing covers the words or the buttons
 node tests/cups.mjs      # the two china cups: pick up either one, and a friend gets the one you used
 node tests/hands.mjs     # every hand movement with a mouse, on a phone and on a tablet
 node tests/stream.mjs    # watches every pour frame by frame: one unbroken line from the spout to the drink
@@ -78,13 +80,14 @@ python art/pack.py /tmp/raw                     # or only some: pack.py /tmp/raw
 node art/promo.mjs http://127.0.0.1:8123/
 ```
 
-### Rebuilding the kopi shop view
+### Rebuilding the kopi shop view and the window
 
 ```bash
 python art/hall.py picture.jpg        # writes assets/hall.webp
+python art/window.py street.jpg       # writes assets/window.webp and the sunlight on the table, assets/sun.webp
 ```
 
-It throws the picture out of focus the way a lens would, so the counter feels close, the words stay easy to read and nobody can be recognised.
+Both throw what is far away out of focus the way a lens would, so the counter feels close, the words stay easy to read, and nobody can be recognised. Through the window only the street is blurred: the frame is near. Its edges in the picture are set at the top of `window.py`.
 
 ### Rebuilding the music
 
@@ -109,4 +112,4 @@ Names are said in this order: drink, milk, extras, sweetness, strength, ice, tak
 
 Fonts: Bowlby One, Rubik, Noto Sans SC and Noto Sans JP (subsets), under the SIL Open Font License, see `fonts/OFL.txt`. The Hornbill, Otter and Kucing (cat) tin brands are made up. Milo is the name people order by; it is a trademark of Nestlé, which has nothing to do with this app.
 
-The background sounds were supplied by the owner of this project: a kopi shop recording, and the track “Beneath the Lily Pads” (from *Reflections in Blue*). The picture behind the kopi shop view was supplied by the owner too. They are here for this app only; check before you reuse them elsewhere.
+The background sounds were supplied by the owner of this project: a kopi shop recording, and the track “Beneath the Lily Pads” (from *Reflections in Blue*). The pictures behind the kopi shop view and the window were supplied by the owner too. They are here for this app only; check before you reuse them elsewhere.

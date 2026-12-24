@@ -204,12 +204,12 @@ function enterTable({ spec: s, mix = null, food = [], by = '', vessel = '' }) {
   for (const d of ['menu', 'help', 'card']) if ($(d).open) $(d).close(); const mine = by === null, name = L.nameText(s); mode = 'diy'; order = null; queue = []; modeButtons(); $('stall').classList.add('table'); $('ghost').hidden = true;
   mix = fill(mix || L.mixFor(s, vessel)); table = { spec: s, mix, food, by, mine, name, low: 1 };
   $('t-drink').hidden = false; $('t-drink').disabled = false; $('t-toast').hidden = !food.includes('toast'); $('t-eggs').hidden = !food.includes('eggs'); for (const f of food) $('t-' + f).disabled = false; $('tray').classList.remove('done'); tray(); $('t-own').hidden = mine; $('tray').hidden = false;
-  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); edge(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
+  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); settleView(false); openWindow(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
 }
 const whose = () => (table.mine ? W.say.yours(table.name) : W.say.from(table.by, table.name)), join = (...a) => a.filter(Boolean).join(W.second ? ' ' : '');
 const hello = () => join(whose(), W.say.holdCup, table.food.length ? W.say.tapFood[table.food.length > 1 ? 'both' : table.food[0]] : '');
 function tray() { $('t-make').textContent = table.mine ? W.ui.another : W.ui.makeBack(table.by); }
-function leaveTable() { if (!table) return; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); edge(); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
+function leaveTable() { if (!table) return; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); settleView(); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
 function drank(left) { if (!table) return; idle = 0; const iced = stage.mix.ice > 2; if (left > 0) { for (const [at, t] of [[0.72, iced ? W.say.cold : W.say.hot], [0.38, W.say.shiok]]) if (left < at && table.low >= at) { table.low = at - 0.001; say(t); } return; } $('t-drink').disabled = true; navigator.vibrate?.(12); if (!stage.finished) say(iced ? W.say.onlyIce : W.say.dry); }
 function ate(id, left) { idle = 0; navigator.vibrate?.(8); if (!left) $('t-' + id).disabled = true; if (stage.finished) return; const lines = W.say[id]; if (lines[left]) say(lines[left]); }
 function finished() { if (!table) return; $('tray').classList.add('done'); sound.good(); say(gone()); layout(); }
@@ -273,16 +273,25 @@ function use(id) { if (table) return; $('ghost').hidden = true; if (stage.brew &
 function stopScript() { if (stage.script) { stage.script = null; if (stage.brew) stage.brew.grab = null; if (stage.tool || stage.pull) stage.release(); } queue = []; }
 addEventListener('visibilitychange', () => { if (document.hidden) stage.endSip(); sound.sleep(document.hidden); music.sync(); }); $('main').onclick = () => { sound.wake(); if (stage.brew) { if (!stage.script) stage.auto('sock'); return; } const t = $('main').dataset.does; if (t === 'tie') stage.auto('string'); else if (t === 'serve') serve(); };
 $('again').onclick = () => { sound.wake(); sound.lift(); fresh(); }; $('hint').onclick = () => hint();
-// ------------------------------------------------------------------ the view: tiles, or the kopi shop beyond the counter
-const view = { open: store.get('open', false) }, HALL = 'assets/hall.webp';
-function setView(open) { view.open = open; $('stall').classList.toggle('open', open); edge(); switches(); }
+// ------------------------------------------------------------------ the view: a tiled wall, or what lies beyond it
+/** At the stall the wall goes up and you see your customers. At a friend's table the shutters open on the street. Each place remembers its own; a guest starts with the window open. */
+const VIEWS = { stall: { key: 'open', first: false, pic: 'assets/hall.webp', top: '#29705e', name: 'view', said: 'lifted', move: 'shutter' }, table: { key: 'street', first: true, pic: 'assets/window.webp', top: '#46654f', name: 'viewTable', said: 'seated', move: 'leaves' } };
+const view = Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, store.get(v.key, v.first)])), here = () => (table ? 'table' : 'stall'), isOpen = () => $('stall').classList.contains('open'), pause = (ms) => new Promise((r) => setTimeout(r, ms));
+let turn = 0, turning = false; function showView(open = view[here()]) { $('stall').classList.toggle('open', open); edge(); switches(); }
+/** You have come to the other place: whatever was still moving stops, and it looks the way you left it. */
+function settleView(open) { turn++; turning = false; $('stall').classList.remove('lifting', 'falling'); showView(open); }
 /** The browser's own bar takes the colour of the top of the page. Most browsers read the tag; the newest Safari ignores it and looks at the background instead. */
-const edge = () => { const c = view.open && !table ? '#29705e' : ''; document.querySelector('meta[name=theme-color]').content = c || '#a5c9b6'; document.body.style.backgroundColor = $('stall').style.backgroundColor = c; };
-$('b-view').onclick = async () => {
-  if (view.busy) return; view.busy = true; sound.wake(); const open = !view.open, s = $('stall').classList;
-  if (open) { const i = new Image(); i.src = HALL; await Promise.race([i.decode().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]); setView(true); }   // the picture is only fetched when somebody wants it
-  store.set('open', open); if (started && !table) { say(open ? W.say.lifted : W.say.shut); sayT = 2.6; } if (!calm) { sound.shutter(open); s.add(open ? 'lifting' : 'falling'); await new Promise((r) => setTimeout(r, open ? 740 : 600)); s.remove('lifting', 'falling'); } if (!open) setView(false); view.busy = false;
-};
+const edge = () => { const c = isOpen() ? VIEWS[here()].top : ''; document.querySelector('meta[name=theme-color]').content = c || '#a5c9b6'; document.body.style.backgroundColor = $('stall').style.backgroundColor = c; };
+const seenPics = {}, fetchPic = (w) => (seenPics[w] ||= (async () => { const i = new Image(); i.src = VIEWS[w].pic; await i.decode(); return true; })().catch(() => { delete seenPics[w]; return false; }));   // a picture is only fetched when somebody is going to see it
+/** Opens or closes the view of the place you are in. told: with words and sound, because you asked for it. */
+async function turnView(open, told = true) {
+  const w = here(), s = $('stall').classList, me = ++turn, gone = () => turn !== me; turning = true;
+  if (open) { await Promise.race([fetchPic(w), pause(4000)]); if (gone()) return; showView(true); } else if (!isOpen()) { showView(false); turning = false; return; }
+  if (told && started) { say(W.say[open ? VIEWS[w].said : 'shut']); sayT = 2.6; } if (!calm) { if (told) sound[VIEWS[w].move](open); s.add(open ? 'lifting' : 'falling'); await pause(open ? (table ? 900 : 740) : table ? 660 : 600); if (gone()) return; s.remove('lifting', 'falling'); } if (!open) showView(false); turning = false;
+}
+$('b-view').onclick = () => { if (turning) return; sound.wake(); const w = here(); view[w] = !view[w]; store.set(VIEWS[w].key, view[w]); switches(); turnView(view[w]); };
+/** A guest's window opens by itself, once the drink is on the table: nobody waits for the street to be able to drink. */
+async function openWindow() { const t = table; await art.ready; if (table !== t || !view.table || isOpen() || !(await fetchPic('table')) || table !== t) return; await turnView(true, false); }
 
 // ------------------------------------------------------------------ languages
 /** Write everything on screen in the language in use. The cup, the order and the table stay exactly as they are. */
@@ -299,7 +308,7 @@ function tongues(open = $('tongues').hidden) { const m = $('tongues'), b = $('b-
 $('b-lang').onclick = () => { sound.wake(); tongues(); }; addEventListener('pointerdown', (e) => { if (!$('tongues').hidden && !e.target.closest('#tongues, #b-lang')) tongues(false); }, true); addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('tongues').hidden) { e.stopPropagation(); tongues(false); } });
 
 // The note turns the music off or on; the speaker silences everything.
-function switches() { for (const [id, what, on] of [['b-music', 'music', music.playing], ['b-sound', 'sound', sound.on], ['b-view', 'view', view.open]]) { $(id).setAttribute('aria-pressed', on); $(id).title = W.ui[what](on); } }
+function switches() { for (const [id, what, on] of [['b-music', 'music', music.playing], ['b-sound', 'sound', sound.on], ['b-view', VIEWS[here()].name, view[here()]]]) { $(id).setAttribute('aria-pressed', on); $(id).title = W.ui[what](on); } }
 $('b-sound').onclick = () => { sound.toggle(); sound.wake(); music.sync(); switches(); setTimeout(() => sound.ting(0.8, 'cup'), 60); }; $('b-music').onclick = () => { music.toggle(); switches(); }; switches();
 music.onstart = () => { if (store.get('heard', false)) return; store.set('heard', true); $('b-music').classList.add('hey'); setTimeout(() => $('b-music').classList.remove('hey'), 3000); };   // the first time it plays, show where to stop it
 $('b-help').onclick = () => show('help'); 
@@ -311,7 +320,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag) { stage.rel
 function slipFor(text) { const p = $('say'), cs = getComputedStyle(p), box = getComputedStyle(p.parentElement), wide = p.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight); let n = 1, x = 0; pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; for (const t of text.match(/[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+\s*|\s+/g) || []) { const w = pen.measureText(t.trimEnd()).width; if (x && x + w > wide) { n++; x = 0; } x += pen.measureText(t).width; } return parseFloat(box.paddingTop) + Math.max(2, n) * (parseFloat(cs.lineHeight) || 22) + 8; }
 let room = null; const SLIP = 58, TALL = 14.6;   // a two-line slip in px; the height of a tall glass or a bag in cm, seen from here
 function layout() {
-  if (wide.matches !== !!$('b-view').closest('.icons')) { if (wide.matches) $('b-lang').before($('b-view')); else $('again').after($('b-view')); } $('b-view').hidden = !!table;   // the bar has room for it on a computer only
+  const inBar = wide.matches || !!table; if (inBar !== !!$('b-view').closest('.icons')) { if (inBar) $('b-lang').before($('b-view')); else $('again').after($('b-view')); }   // on a phone the bar only has room for it at a friend's table
   const inSlip = wide.matches ? innerHeight >= 800 : sideways.matches; if (inSlip !== !!$('hint').closest('.chitbar')) (inSlip ? $('chitbar') : $('again').parentElement).append($('hint'));   // Hint: in the slip where there's room, else beside the counter
   const root = document.documentElement.style, w = wide.matches, side = sideways.matches, flat = w || side; root.setProperty('--deck', (flat ? 0 : (table ? $('tray') : document.querySelector('.deck')).offsetHeight) + 'px'); fit(); signH = 0;
   const r = $('stage').getBoundingClientRect(), mid = r.left + r.width / 2, sign = side ? 0 : w ? (innerHeight < 780 ? 176 : 204) : innerWidth > 640 ? 200 : innerHeight < 640 ? 124 : 148;   // room kept for the sign and the slip, so the counter doesn't move for every new word
@@ -319,6 +328,9 @@ function layout() {
   if (table) { // a clean table: the drink at the back, plates in front of it (phone) or either side (computer)
     const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 1.1); room.up = flat ? 5.8 : n ? 9.8 : 5.6; room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), (r.height - (side ? 0 : signEnd() + slipFor(hello()))) / (tall + room.up))); if (!flat) room.cx = mid + 0.6 * room.close;
     stage.foodAt = (id, k) => { const S = stage.S, left = id === 'toast' ? -1 : 1; return flat ? { x: room.cx + left * 15.6 * S, y: r.bottom - (room.up - 1.6) * S, s: S * 0.98 } : { x: k > 1 ? mid + left * Math.min(r.width * 0.245, 7 * S) : mid, y: r.bottom - 3.7 * S, s: k > 1 ? Math.min(S * 0.78, r.width / 33) : S * 0.9 }; };
+    // the window: as wide as the screen (on a phone a little wider, so you see the shutters), tall enough to reach the beam, its sill just above the far edge of the table. px: pixels on screen for one in the picture
+    const deep = (flat ? 13 : n ? 15.6 : 11) * room.close, back = r.bottom - deep, cs = getComputedStyle($('stall')), beam = parseFloat(cs.paddingTop) + (parseFloat(cs.getPropertyValue('--beam')) || 56), px = Math.max((innerWidth * (flat ? 1 : 1.25)) / 1632, (back - beam + 16) / 800), seat = Math.min(800, Math.max(side ? 640 : 745, (back - beam) / px));
+    for (const [k, v] of [['--px', px], ['--wx', (innerWidth - 1632 * px) / 2 + 'px'], ['--wy', back - seat * px + 'px'], ['--back', Math.round(back) + 'px'], ['--far', Math.ceil(r.bottom - Math.round(back)) + 'px']]) root.setProperty(k, v);
   } else { room.up = w ? 5.6 : 4.15; room.close = Math.max(10.5, Math.min(w ? 25 : 27, r.width / (w ? 23 : 24.5), (r.height - sign) / (w ? 19.5 : 19))); }
   root.setProperty('--sw', r.width + 'px'); root.setProperty('--deep', table ? (flat ? 13 : table.food.length ? 15.6 : 11) : w ? 12.6 : 9.4); scaleTo(ease()); if (!table) { if (items.cup) tags(); matchVariants(); markTab(); }
 }
@@ -338,12 +350,12 @@ function tick(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame); if (now - last < 11) return; const raw = (now - last) / 1000 || 0.016, dt = Math.min(0.045, raw); last = now; if (document.hidden || !started || frame.held) return;
-  if (raw < 0.2) { pace = pace * 0.97 + raw * 0.03; stage.slow = pace > (stage.slow ? 0.019 : 0.024); } const open = document.querySelector('dialog[open]'); if (!open) { tick(dt); stage.render(); }
+  if (raw < 0.2) { pace = pace * 0.97 + raw * 0.03; const slow = pace > (stage.slow ? 0.019 : 0.024); if (slow !== !!stage.slow) $('stall').classList.toggle('slow', slow); stage.slow = slow; } const open = document.querySelector('dialog[open]'); if (!open) { tick(dt); stage.render(); }
   if (!open && idle > 2.2 && (table ? !table.held : !dragged && (stage.brew || !stage.cup)) && !stage.busy() && !drag) { idle = -2.4; ghost(); } if (mode === 'diy' && !table && !open && idle > 5 && spec && !chatter.food && !stage.sides.length && !stage.busy() && !drag && !$('main').hidden && $('main').dataset.does === 'serve') { chatter.food = 1; say(W.say.addFood); }
   if (mode === 'order' && order && idle > 9 && !stage.brew) { $('hint').classList.add('nudge'); idle = 0; }
 }
 (async () => {
-  start(); setView(view.open); translate(); try { art.meta = await (await fetch('assets/sprites.json')).json(); } catch { say(W.say.cantOpen, 'no'); return; }
+  start(); showView(); translate(); try { art.meta = await (await fetch('assets/sprites.json')).json(); } catch { say(W.say.cantOpen, 'no'); return; }
   const linked = fromLink(); buildShelves(); if (!linked) layout();   // a friend's drink is announced at once; the picture follows
   const busy = (p) => { if (!started) say(`${table ? `${whose()} ${W.say.pouring}` : W.say.setting} ${Math.round(p * 100)}%`); };
   (linked ? art.load(busy, tablePictures(table.mix, table.food), table.food.flatMap((f) => Array.from({ length: BITES[f] }, (_, i) => f + (i + 1))), Promise.race([toolsNeeded, art.ready.then(() => music.prepare('table'))])) : art.load(busy)).catch(() => {}); if (!linked) art.whole.then(() => music.prepare('stall'));   // a friend gets the music before the stall's tools

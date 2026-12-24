@@ -119,7 +119,7 @@ export default {
     higher: 'Higher! Lift the mug, let it fall.', pulls: ['', 'One pull. Look at the bubbles. Again.', 'Two. Now it’s properly tarik.', 'Three pulls. Nice and frothy.'],
     food: { toast: 'Kaya toast. Now it’s breakfast.', eggs: 'Soft-boiled eggs, dark soy, white pepper. Correct.' }, addFood: 'Looks good! Add toast or eggs if you like, or press Serve.',
     orderUp: 'Order up!', served: 'Served! The counter is clear. Take a cup for the next one.',
-    lifted: 'There they are. Your customers are waiting.', shut: 'Back to the tiled wall. Nice and quiet.',
+    seated: 'A window seat. Take your time.', lifted: 'There they are. Your customers are waiting.', shut: 'Back to the tiled wall. Nice and quiet.',
     // the friend's table
     yours: (name) => `Your ${name}.`, from: (by, name) => `${by || 'A friend'} made you a ${name}.`, holdCup: 'Hold the cup to drink.', tapFood: { toast: 'Tap the toast to eat.', eggs: 'Tap the eggs to eat.', both: 'Tap the food to eat.' },
     cold: 'Cold! Just what this weather needs.', hot: 'Careful, still hot.', shiok: 'Shiok! That means really, really good.', onlyIce: 'All gone. Only the ice is left. Now the food.', dry: 'Not one drop left. Now the food.',
@@ -131,6 +131,7 @@ export default {
   ui: {
     modes: 'How do you want to play?', diy: 'DIY', order: 'Pick a name', drinkSoFar: 'The drink so far', counter: 'The counter', shelves: 'Shelves', again: 'Pour away and start over', yourDrink: 'Your drink', close: 'Close', language: 'Language',
     viewName: 'Background', view: (open) => (open ? 'Background: the kopi shop. Press for the tiled wall.' : 'Background: the tiled wall. Press to see your customers.'),
+    viewTable: (open) => (open ? 'Background: the street outside. Press for the tiled wall.' : 'Background: the tiled wall. Press to look out of the window.'),
     musicName: 'Music', soundName: 'Sound',
     music: (on) => `Music is ${on ? 'on' : 'off'}. Press to turn it ${on ? 'off' : 'on'}.`, sound: (on) => `Sound is ${on ? 'on' : 'off'}. Press to turn it ${on ? 'off' : 'on'}.`, helpLabel: 'How to play, and what the words mean',
     hint: 'Hint', serve: 'Serve', tie: 'Tie the bag', brew: { kopi: 'Brew the kopi', teh: 'Brew the teh' },
