@@ -5,7 +5,7 @@ import * as L from '../js/lingo.js';
 import { PACKS, guess } from '../js/speak.js';
 
 const { en, zh, ja } = PACKS, others = [zh, ja];
-const TOOLS = ['cup', 'mug', 'tall', 'bag', 'condensed', 'sugar', 'milo', 'evap', 'kopi', 'teh', 'water', 'ice', 'butter', 'ginger', 'spoon', 'jug'];
+const TOOLS = ['cup', 'classic', 'mug', 'tall', 'bag', 'condensed', 'sugar', 'milo', 'evap', 'kopi', 'teh', 'water', 'ice', 'butter', 'ginger', 'spoon', 'jug'];
 /** Latin words that belong in every language: the lingo itself, and a few names. */
 const KEPT = new Set([...Object.values(L.TOKENS).flatMap((t) => t.en.toLowerCase().split(' ')), 'tak', 'giu', 'nescaf', 'nescafé', 'carnation', 'shiok', 'ok', 'mei']);
 const leftover = (text) => (String(text).match(/[A-Za-zé]{2,}/g) || []).filter((w) => !KEPT.has(w.toLowerCase()));
@@ -47,6 +47,10 @@ test('Uncle has a reply for every wrong tool, in every language', () => {
 test('nothing on the slip, the buttons or the sheets is left in English', () => {
   const args = { noMilo: ['Kopi'], thatsKopi: ['Teh'], thatsTeh: ['Kopi'], waterAfter: ['kopi'], enoughMilk: [1], word: ['Kopi', { read: 'コピ', gloss: '…' }], noRoom: ['…', true], pushed: ['…'], yours: ['Kopi'], from: ['Mei', 'Kopi'], allGone: ['Mei'], itemHelp: ['…'], makeBack: ['Mei'], build: ['12,144'], unknown: ['…'], friendMade: ['Mei'], firstDone: ['1'], tally: ['1', '2'], message: ['Kopi', '…。', '…'], poster: ['Kopi'], madeBy: ['Mei'] };
   for (const W of others) for (const part of ['say', 'ui', 'no', 'words']) { const walk = (v, k) => { if (typeof v === 'function') { walk(v(...(args[k] || [true])), k); if (k === 'makeBack' || k === 'madeBy' || k === 'from' || k === 'allGone' || k === 'friendMade') walk(v('', 'Kopi'), k); } else if (typeof v === 'object') for (const x in v) walk(v[x], x); else if (typeof v !== 'boolean') assert.deepEqual(leftover(v), [], `${W.code} ${part}.${k}: ${v}`); }; for (const k in W[part]) walk(W[part][k], k); }
+});
+
+test('no sentence is fixed in the program instead of the packs', async () => {
+  const { readFile } = await import('node:fs/promises'); for (const f of ['app', 'stage', 'card']) assert.deepEqual((await readFile(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).match(/\bsay\(['"`][^$'"`]{4,}|textContent[:=] ?['"`][A-Z][a-z]+ [^'"`]+/g) || [], [], f);
 });
 
 test('orders typed in Chinese and Japanese are understood', () => {

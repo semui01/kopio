@@ -103,10 +103,10 @@ export const EVAP = [0.07, 0.12, 0.17];
 export const MILO_SPOONS = { po: 1, normal: 2, gau: 3 };
 const miloFor = (s) => (s.base === 'milo' ? MILO_SPOONS[s.body] : HAS_MILO[s.base] ? 1 : 0);
 
-/** A textbook cup for an order, used for shared links and tests. */
-export function mixFor(spec) {
+/** A textbook cup for an order, used for shared links and tests. vessel: what it was made in, if not the usual one. Takeaway always comes in a bag, and only takeaway does. */
+export function mixFor(spec, vessel = '') {
   const s = tidy(spec), m = blankMix(), n = SPOONS[s.sweet];
-  m.vessel = s.tapau ? 'bag' : s.peng ? 'tall' : 'cup';
+  m.vessel = s.tapau ? 'bag' : CUPS.includes(vessel) && vessel !== 'bag' ? vessel : s.peng ? 'tall' : 'cup';
   if (s.milk === 'milk') m.cond = n; else m.sugar = n;
   if (s.milk === 'c') m.evap = EVAP[1];
   m.milo = miloFor(s); m.dust = s.dino ? 1 : 0;
@@ -152,11 +152,11 @@ export function evenRows(widths, rows, gap = 0) {
 }
 
 // ------------------------------------------------------------------ share links: #kopi-c-siew-dai-peng-with-toast-eggs-by-mei
-export const FOODS = ['toast', 'eggs'];
+export const FOODS = ['toast', 'eggs'], CUPS = ['cup', 'classic', 'mug', 'tall', 'bag'];   // cup: the orchid one, classic: the old-school one
 export const slugOf = (spec) => nameText(spec).toLowerCase().replace(/ /g, '-');
 const title = (s) => s.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-export function encodeLink(spec, by = '', food = []) {
-  const name = String(by).trim().replace(/\s+/g, ' ').slice(0, 24), eat = FOODS.filter((f) => food.includes(f)), slug = slugOf(spec) + (eat.length ? `-with-${eat.join('-')}` : '');
+export function encodeLink(spec, by = '', food = [], vessel = '') {
+  const name = String(by).trim().replace(/\s+/g, ' ').slice(0, 24), eat = FOODS.filter((f) => food.includes(f)), cup = mixFor(spec, vessel).vessel, slug = slugOf(spec) + (cup !== mixFor(spec).vessel ? `-in-${cup}` : '') + (eat.length ? `-with-${eat.join('-')}` : '');
   if (!name) return slug;
   const plain = name.toLowerCase().replace(/ /g, '-');
   if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(plain) && title(plain) === name) return `${slug}-by-${plain}`;
@@ -169,8 +169,9 @@ export function decodeLink(hash) {
   if (x && x[2].length % 2 === 0) { slug = x[1]; try { by = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(x[2].match(/../g).map((b) => parseInt(b, 16)))).slice(0, 24); } catch { by = ''; } }
   else if (p) { slug = p[1]; by = title(p[2]).slice(0, 24); }
   const w = slug.match(/^(.*)-with-(toast|eggs|toast-eggs|eggs-toast)$/), food = w ? FOODS.filter((f) => w[2].includes(f)) : []; if (w) slug = w[1];
+  const c = slug.match(/^(.*)-in-(cup|classic|mug|tall)$/); if (c) slug = c[1];
   const { spec, unknown } = parse(slug);
-  return spec && !unknown.length ? { spec, by, food } : null;
+  return spec && !unknown.length ? { spec, by, food, ...(c && { vessel: c[2] }) } : null;
 }
 
 // ------------------------------------------------------------------ an order, clue by clue
@@ -180,7 +181,7 @@ export function stepsFor(spec, W = EN) {
   const add = (id, step, none = '') => { const q = { s, n, mn, malt, pots, none }; out.push({ id, ...step, clue: W.clue[id](q), hint: W.hint[id](q) }); }, none = s.sweet === 'kosong' ? s.milk : '';   // nothing to spoon in? then the first clue after the cup says why
   const pour = (id, key, k, why) => add(id, { key, tools: [key], pour: true, lo: lo * k, aim: aim * k, hi: hi * k, done: (m) => m[key] >= lo * k }, why);
 
-  const cups = s.tapau ? ['bag'] : s.peng ? ['tall', 'mug'] : ['cup', 'mug']; add('vessel', { tools: cups, done: (m) => cups.includes(m.vessel) });
+  const cups = s.tapau ? ['bag'] : s.peng ? ['tall', 'mug'] : ['cup', 'classic', 'mug']; add('vessel', { tools: cups, done: (m) => cups.includes(m.vessel) });
   if (s.milk === 'milk') add('cond', { tools: ['condensed'], n, done: (m) => m.cond >= n - 0.3 }); else if (n > 0) add('sugar', { tools: ['sugar'], n, done: (m) => m.sugar >= n - 0.3 });
   if (s.halia) add('halia', { tools: ['ginger'], done: (m) => m.ginger > 0 });
   if (mn) add('milo', { tools: ['milo'], n: mn, done: (m) => m.milo >= mn - 0.3 }, none);
@@ -207,7 +208,7 @@ export function litBy(spec, steps, doneCount) {
 export function slip(spec, tool, m, step, W = EN) {
   const s = tidy(spec), n = SPOONS[s.sweet], pots = POTS[s.base], brewed = m.kopi + m.teh > 0.03 || (s.base === 'milo' && m.water > 0.1), name = TOKENS[s.base].en, U = W.no;
   if (!step || step.tools.includes(tool) || ['toast', 'eggs', 'towel'].includes(tool)) return null;
-  if (['cup', 'mug', 'tall', 'bag'].includes(tool)) return step.id !== 'vessel' ? U.haveOne : tool === 'bag' ? U.properCup : s.tapau ? U.walkOff : s.peng ? U.tooSmall : U.hotGlass;
+  if (CUPS.includes(tool)) return step.id !== 'vessel' ? U.haveOne : tool === 'bag' ? U.properCup : s.tapau ? U.walkOff : s.peng ? U.tooSmall : U.hotGlass;
   if (step.id === 'vessel') return U.needVessel;
   switch (tool) {
     case 'condensed': return s.milk === 'o' ? U.oNoMilk : s.milk === 'c' ? U.thickNotC : U.enoughMilk(n);

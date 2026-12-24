@@ -1,9 +1,9 @@
 """Raw renders -> web sprites. Tilt frames become one atlas per tool; everything lands in ../assets with a manifest.
-usage: pack.py RAW_DIR"""
+usage: pack.py RAW_DIR [name ...]   (with names: add or replace only those single pictures)"""
 import json, os, sys, glob, re
 import numpy as np
 from PIL import Image, ImageFilter
-RAW = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"); os.makedirs(OUT, exist_ok=True)
+RAW = sys.argv[1]; ONLY = set(sys.argv[2:]); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"); os.makedirs(OUT, exist_ok=True)
 GLASS = {"mug", "tall", "bag_open", "bag_tied", "s_mug", "s_tall", "s_bag"} | {f"ice{i}" for i in range(6)}
 Q = {"wall": 82, "counter": 80, "strip": 84, "shelf": 82}
 
@@ -34,7 +34,7 @@ def bleed(im):
 man, frames = {}, {}
 for p in sorted(glob.glob(os.path.join(RAW, "*.png"))):
     n = os.path.basename(p)[:-4]; jp = p[:-4] + ".json"
-    if n.startswith("test_") or not os.path.exists(jp): continue
+    if n.startswith("test_") or not os.path.exists(jp) or (ONLY and n not in ONLY): continue
     try: im = Image.open(p).convert("RGBA"); im.load()
     except Exception: continue
     m = json.load(open(jp))
@@ -61,5 +61,6 @@ for fam, fr in frames.items():
     H = y + rowh; sheet = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     for (a, im, rec), (px, py) in zip(fr, place): sheet.paste(im, (px, py)); rec.update(x=px, y=py, a=a)
     sheet.save(os.path.join(OUT, fam + ".webp"), quality=82, alpha_quality=90, method=6); man[fam] = dict(file=fam + ".webp", frames=[f[2] for f in fr])
+if ONLY: man = {**json.load(open(os.path.join(OUT, "sprites.json"))), **man}
 json.dump(man, open(os.path.join(OUT, "sprites.json"), "w"), separators=(",", ":"))
 tot = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)); print(len(man), "sprites", f"{tot/1e6:.2f} MB")

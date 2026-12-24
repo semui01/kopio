@@ -23,6 +23,14 @@ def saucer(): reset(); shoot("saucer", [cup.saucer()], 48)
 def kopicup(): reset(); shoot("kopicup", [_cup()], 48)
 @job
 def sh_cup(): reset(); shadow_shot("sh_cup", [cup.saucer(), _cup()])
+def _classic():
+    c = cup.classic_cup(); c.location = (0, 0, .62); return c
+@job
+def saucer_classic(): reset(); shoot("saucer_classic", [cup.classic_saucer()], 48)
+@job
+def cup_classic(): reset(); shoot("cup_classic", [_classic()], 48)
+@job
+def sh_classic(): reset(); shadow_shot("sh_classic", [cup.classic_saucer(), _classic()])
 for nm, make, prof, lev in (("mug", vessels.mug, vessels.MUG_IN, 8.6), ("tall", vessels.tall, vessels.TALL_IN, 13.6)):
     def a(nm=nm, make=make): reset(); deep(); spp(120); shoot(nm, [make()], 48)
     def c(nm=nm, make=make): reset(); deep(); shadow_shot("sh_" + nm, [make()])
@@ -122,7 +130,7 @@ def tall_straw():
     st = group("st", lit_straw(18)); st.location = (-.9, .2, 1.8); st.rotation_euler = (0, math.radians(8), 0); return [vessels.tall(), st]
 def bucket_scoop():
     s = group("sc", props.scoop()); s.location = (1.2, -.6, 9.4); s.rotation_euler = (0, -math.radians(38), math.radians(12)); return props.ice_bucket() + [s]
-SHELF = dict(cup=(lambda: [cup.saucer(), _cup()], 0), mug=(lambda: [vessels.mug()], 1), tall=(tall_straw, 1), bag=(filled_bag, 1),
+SHELF = dict(cup=(lambda: [cup.saucer(), _cup()], 0), classic=(lambda: [cup.classic_saucer(), _classic()], 0), mug=(lambda: [vessels.mug()], 1), tall=(tall_straw, 1), bag=(filled_bag, 1),
              condensed=(lambda: props.tin_condensed(True), 0), condensed_x=(lambda: props.tin_condensed(False), 0), milo=(lambda: props.tin_malt(True), 0), milo_x=(lambda: props.tin_malt(False), 0), sugar=(lambda: props.sugar_bowl(True), 0), sugar_x=(lambda: props.sugar_bowl(False), 0),
              evap=(lambda: pourers.evap_tin()[0], 0), ice=(bucket_scoop, 1), ice_x=(props.ice_bucket, 1), butter=(props.butter_dish, 0), butter_x=(lambda: props.butter_dish(False), 0), ginger=(props.ginger_pile, 0), ginger_x=(lambda: props.ginger_pile((0, 1, 3)), 0),   # _x: what stays on the shelf once you have taken something
              water=(lambda: pourers.kettle()[0], 0), spoon=(lambda: spoon_mug(3), 0), spoon_x=(lambda: spoon_mug(2), 0), jug=(lambda: pourers.tarik_mug()[0], 0), toast=(soft.toast_plate, 0), eggs=(soft.eggs, 0))

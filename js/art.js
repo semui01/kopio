@@ -1,6 +1,6 @@
 // Loads the rendered sprites and draws them at real scale (every sprite knows how many pixels make a centimetre).
 /** What the stall needs before it can open. */
-const STALL = ['saucer', 'kopicup', 'sh_cup', 'kopi', 'sock_kopi', 'mug', 'tall', 'bag_open', 'spoonmilk', 'spoon', 'water'];
+const STALL = ['saucer', 'kopicup', 'sh_cup', 'saucer_classic', 'cup_classic', 'sh_classic', 'kopi', 'sock_kopi', 'mug', 'tall', 'bag_open', 'spoonmilk', 'spoon', 'water'];
 export class Art {
   constructor(base = 'assets/') { this.base = base; this.meta = {}; this.img = {}; this.ready = new Promise((r) => { this.first = r; }); this.whole = new Promise((r) => { this.last = r; }); }   // ready: enough to start; whole: every picture is in
   /** Fetches every picture. first: what must be in before anything can start (progress counts these only); next: what to fetch straight after;

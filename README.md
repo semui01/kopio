@@ -7,9 +7,11 @@ Brew with the sock, spoon in the condensed milk or the Milo, tip the pot, top up
 - **DIY**: make anything. The lit sign spells out the name of what you've made, word by word, with plain English under every word. Pour pure kopi and it reads *Di Lo* (no water added); add water and it turns into *Gau* (strong), then plain, then *Po* (weak).
 - **Pick a name**: choose from the board, type it the way you'd say it, or build one of 12,144 names. You get one clue at a time, and each word on the sign lights up as you earn it. Clues explain the lingo as they go.
 - **Serve**: the drink leaves the counter, the counter is clear for the next one, and you get a poster card to sign, save and share.
-- **Send it**: a link such as `#kopi-c-siew-dai-peng-with-toast-eggs-by-mei` sets a table for whoever receives it. They hold the cup to drink it (or tap for a sip), eat the kaya toast and the eggs bite by bite, and can make one back.
+- **Send it**: a link such as `#kopi-c-siew-dai-peng-with-toast-eggs-by-mei` sets a table for whoever receives it. They hold the cup to drink it (or tap for a sip), eat the kaya toast and the eggs bite by bite, and can make one back. They get it in whatever you made it in: `#kopi-in-classic-by-mei`.
 
 There is background sound too: a kopi shop while you make the drink, and a calmer tune for whoever drinks it. It starts at the first touch, steps back while you pour and stops when the page is out of sight. The note at the top turns it off and remembers; the speaker beside it silences everything.
+
+There are two china cups on the shelf: one with orchids, and the old-school kopitiam cup, thick cream china with an engraved green bouquet. Take whichever you like.
 
 The making page has two backgrounds: a tiled wall, or, with the picture button, the kopi shop beyond the counter, where your customers are waiting.
 
@@ -40,6 +42,7 @@ npm test                 # naming rules, clues and links, over every possible or
 node tests/e2e.mjs       # plays whole orders, one clue at a time
 node tests/language.mjs  # all three languages on six shapes of screen: nothing left in English, nothing cut off
 node tests/view.mjs      # both backgrounds on nine shapes of screen; nothing covers the words
+node tests/cups.mjs      # the two china cups: pick up either one, and a friend gets the one you used
 node tests/hands.mjs     # every hand movement with a mouse, on a phone and on a tablet
 node tests/stream.mjs    # watches every pour frame by frame: one unbroken line from the spout to the drink
 node tests/shelf.mjs     # picks up everything by hand; the plate, tin or rail that held it must stay where it was
@@ -61,7 +64,7 @@ node tests/sound.mjs     # listens to the audio: silence once you stop pouring, 
 | `js/music.js` | Background music: which loop plays where, fading, looping, the switch |
 | `js/card.js` | The poster |
 | `js/app.js` | Shelves, sign, modes, sharing |
-| `art/` | Source of all pictures: `textures/make_textures.py` draws the prints and labels, `blender/` models and renders the objects, `pack.py` turns renders into `assets/`. `audio.py` turns two recordings into the loops in `audio/` |
+| `art/` | Source of all pictures: `textures/make_textures.py` draws the prints and labels, `textures/bouquet.py` engraves the old-school cup, `blender/` models and renders the objects, `pack.py` turns renders into `assets/`. `audio.py` turns two recordings into the loops in `audio/` |
 
 ### Rebuilding the pictures
 
@@ -69,8 +72,9 @@ node tests/sound.mjs     # listens to the audio: silence once you stop pouring, 
 python3 art/textures/make_textures.py
 node art/raster.mjs art/textures/cup.svg art/textures/png/cup.png 4096 900   # and the other SVGs, see art/textures
 pip install bpy numpy pillow
+python art/textures/bouquet.py
 KOPIO_RAW=/tmp/raw python art/blender/render_all.py 0 1
-python art/pack.py /tmp/raw
+python art/pack.py /tmp/raw                     # or only some: pack.py /tmp/raw cup_classic s_classic
 node art/promo.mjs http://127.0.0.1:8123/
 ```
 

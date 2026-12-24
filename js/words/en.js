@@ -68,7 +68,7 @@ export default {
     serve: () => 'Looks right. Add toast or eggs if you like, then call the customer.',
   },
   hint: {
-    vessel: ({ s }) => (s.tapau ? 'The plastic bag with the red string.' : s.peng ? 'The tall glass. The glass mug also can.' : 'The flower cup. The glass mug also can.'),
+    vessel: ({ s }) => (s.tapau ? 'The plastic bag with the red string.' : s.peng ? 'The tall glass. The glass mug also can.' : 'Either flower cup. The glass mug also can.'),
     cond: ({ n }) => `Condensed milk, the red tin with the hornbill. ${spoons[n]}.`,
     sugar: ({ n }) => `Sugar, the white bowl. ${spoons[n]}.`,
     halia: () => 'Ginger. Drop some slices in.',
@@ -105,10 +105,10 @@ export default {
   // Everything else that comes out on the slip.
   say: {
     setting: 'Setting up the stall…', cantOpen: 'Couldn’t open the stall. Check your connection and reload.', pouring: 'Pouring…',
-    firstBrew: 'First, brew. Pull the sock up and down, three times.', orderBrew: 'Order in! First, brew. Pull the sock up and down, three times.', keepGoing: 'Keep going. Up, down.', brewFirst: 'Brew first. Pull the sock up and down.', hintBrew: 'Drag the sock up, then let it down. Or press the green button.',
+    firstBrew: 'First, brew. Pull the sock up and down, three times.', orderBrew: 'Order in! First, brew. Pull the sock up and down, three times.', bitMore: 'A bit more. Up to the line.', keepGoing: 'Keep going. Up, down.', brewFirst: 'Brew first. Pull the sock up and down.', hintBrew: 'Drag the sock up, then let it down. Or press the green button.',
     dips: ['', 'That’s one. Two more.', 'Smells good. One more.', 'That’s the stuff.'],
     takeCup: 'Now take a cup. Any one you like.', needCup: 'Need a cup first.', upToYou: 'Milk first, sugar first, or straight to the pot. Up to you.',
-    placed: { cup: 'The classic flower cup. Now put something in.', mug: 'Glass mug, so you can see everything. Now put something in.', tall: 'Tall glass: that one is for ice. Now put something in.', bag: 'Ta pau means takeaway. Fill it, then pull the string to tie it.' },
+    placed: { cup: 'The orchid cup. Now put something in.', classic: 'The old-school kopitiam cup, thick and heavy. Now put something in.', mug: 'Glass mug, so you can see everything. Now put something in.', tall: 'Tall glass: that one is for ice. Now put something in.', bag: 'Ta pau means takeaway. Fill it, then pull the string to tie it.' },
     spoons: ['', 'One spoon. Siew dai (less sweet) so far.', 'Two spoons. That’s normal sweetness.', 'Three spoons. Gah dai, extra sweet. Sweet tooth ah?', 'Four spoons! Even the ants will queue.'],
     milo: ['', 'One spoon of Milo.', 'Two spoons of Milo. Now it needs hot water.', 'Three spoons. Gau: strong.', 'Whole tin also can.'],
     word: (en, w) => `${en}: ${w.gloss}`, mixed: 'Nicely mixed. Ting, ting, ting.', tied: 'Tied. Hang it on your finger and go.', normalNow: 'Normal strength now. No need to say anything for that.', oDrops: 'Condensed milk is in, so the O drops off.',
@@ -136,7 +136,7 @@ export default {
     hint: 'Hint', serve: 'Serve', tie: 'Tie the bag', brew: { kopi: 'Brew the kopi', teh: 'Brew the teh' },
     stopHere: 'Stop here', fullMark: 'Full', marks: { po: 'weak', normal: 'Normal', gau: 'strong', dilo: 'no water' },
     tabs: { cups: 'Cups', milk: 'Milk', pots: 'Drinks', extra: 'Extras', finish: 'Stir', sides: 'Food' },
-    items: { cup: 'Kopi cup', mug: 'Glass mug', tall: 'Tall glass', bag: 'Takeaway bag', condensed: 'Condensed milk', evap: 'Evaporated milk', sugar: 'Sugar', kopi: 'Kopi (coffee)', teh: 'Teh (tea)', milo: 'Milo', water: 'Hot water', ice: 'Ice', butter: 'Butter', ginger: 'Ginger', spoon: 'Teaspoon', jug: 'Pulling mug', towel: 'Towel', toast: 'Kaya toast', eggs: 'Soft eggs' },
+    items: { cup: 'Kopi cup', classic: 'Classic cup', mug: 'Glass mug', tall: 'Tall glass', bag: 'Takeaway bag', condensed: 'Condensed milk', evap: 'Evaporated milk', sugar: 'Sugar', kopi: 'Kopi (coffee)', teh: 'Teh (tea)', milo: 'Milo', water: 'Hot water', ice: 'Ice', butter: 'Butter', ginger: 'Ginger', spoon: 'Teaspoon', jug: 'Pulling mug', towel: 'Towel', toast: 'Kaya toast', eggs: 'Soft eggs' },
     itemHelp: (name) => `${name}. Drag to use, or press to do one measure.`,
     drink: 'Hold to drink', biteToast: 'Bite toast', eatEggs: 'Eat eggs', makeBack: (by) => (by ? `Make one back for ${by}` : 'Make one back'), another: 'Make another', own: 'Make my own', info: 'What’s in it?',
     menuTitle: 'Pick a name', menuLede: 'Choose one, say it your way, or build it. Then follow the clues to make it. No need to know the lingo: everything has English.', sayIt: 'Say it like you order it', sample: 'kopi c siew dai peng', called: 'What people call out', build: (n) => `Or build any of ${n} names`, make: 'Make this', any: 'Surprise me',

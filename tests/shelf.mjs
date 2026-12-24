@@ -13,7 +13,7 @@ async function shelves(kind) {
     await v.down(x, y); await v.move(x, y - 40, 5); await v.move(x + (kind === 'phone' ? 0 : x < 700 ? 60 : -60), y - 90, 5); await p.waitForTimeout(60); const b = await look(p, id), held = HELD.includes(id);
     if (b.inHand !== id) wrong.push(`${id}: not picked up`); if (b.full.shown) wrong.push(`${id}: still on the shelf as well`); if (held !== !!b.left?.shown) wrong.push(`${id}: ${held ? 'what held it is gone' : 'something was left behind'}`);
     if (held && b.left) { const d = Math.hypot(b.left.x - a.full.x, b.left.y - a.full.y), s = Math.abs(b.left.scale / a.full.scale - 1); if (d > 0.8 || s > 0.01) wrong.push(`${id}: what stays moved by ${d.toFixed(1)} px, size off by ${(100 * s).toFixed(1)}%`); }
-    await v.up(); await v.until(`!window.kopio.stage.tool && !window.kopio.stage.homing.length`, 3000); await p.waitForTimeout(40); const c = await look(p, id); if (!['cup', 'tall', 'bag', 'toast', 'eggs'].includes(id) && (!c.home || !c.full.shown)) wrong.push(`${id}: did not come back`);
+    await v.up(); await v.until(`!window.kopio.stage.tool && !window.kopio.stage.homing.length`, 3000); await p.waitForTimeout(40); const c = await look(p, id); if (!['cup', 'classic', 'tall', 'bag', 'toast', 'eggs'].includes(id) && (!c.home || !c.full.shown)) wrong.push(`${id}: did not come back`);
     await p.evaluate(() => { const k = window.kopio, s = k.stage; s.sides = []; for (const i of Object.values(k.items)) i.btn.classList.remove('gone'); });
   }
   R.ok(`${kind}: take anything, and what held it stays put`, !wrong.length, wrong.join('; ') || 'all shelves'); R.ok(`${kind}: no errors`, !v.errors.length, v.errors.join('; ')); await v.close();

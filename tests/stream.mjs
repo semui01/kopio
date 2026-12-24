@@ -1,7 +1,7 @@
 // A poured stream must be one unbroken line from the spout to the drink, however high you lift the pot and however slow the device.
 // Plays every pour frame by frame and compares each picture with the same picture without the stream.      usage: node tests/stream.mjs
 import { launch, report, serve, visit } from './browser.mjs';
-const site = await serve(), browser = await launch(), R = report(), CUPS = ['cup', 'mug', 'tall', 'bag'], KINDS = ['computer', 'phone'];
+const site = await serve(), browser = await launch(), R = report(), CUPS = ['cup', 'classic', 'mug', 'tall', 'bag'], KINDS = ['computer', 'phone'];
 async function pours(cups, kind) {
   const v = await visit(browser, site.url, kind), { p } = v, all = await p.evaluate(async (cups) => {
     const k = window.kopio, s = k.stage, { TOOLS, VESSELS } = await import('./js/stage.js'), out = []; await s.art.whole; k.hold(true); s.sound.on = false; s.calm = true; const cv = s.canvas, g = cv.getContext('2d', { willReadFrequently: true });

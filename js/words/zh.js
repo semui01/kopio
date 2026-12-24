@@ -97,10 +97,10 @@ export default {
 
   say: {
     setting: '正在开摊…', cantOpen: '摊子开不了。看看网络，再重新打开。', pouring: '正在倒…',
-    firstBrew: '先冲泡：把布袋上下拉三次。', orderBrew: '有人点单了！先冲泡：把布袋上下拉三次。', keepGoing: '继续。上，下。', brewFirst: '先冲泡。把布袋上下拉。', hintBrew: '把布袋往上拉，再放下去。也可以按绿色的按钮。',
+    firstBrew: '先冲泡：把布袋上下拉三次。', orderBrew: '有人点单了！先冲泡：把布袋上下拉三次。', bitMore: '再加一点，加到线为止。', keepGoing: '继续。上，下。', brewFirst: '先冲泡。把布袋上下拉。', hintBrew: '把布袋往上拉，再放下去。也可以按绿色的按钮。',
     dips: ['', '一次了。还有两次。', '好香。再一次。', '就是这个味道。'],
     takeCup: '现在拿个杯子，哪个都行。', needCup: '先拿个杯子。', upToYou: '先放奶、先放糖，还是直接倒？随你。',
-    placed: { cup: '经典的花杯。现在放点东西进去。', mug: '玻璃杯，里面看得清清楚楚。现在放点东西进去。', tall: '高玻璃杯，是做冰饮的。现在放点东西进去。', bag: 'Ta pau 就是打包。装好了，拉绳子绑起来。' },
+    placed: { cup: '兰花杯。现在放点东西进去。', classic: '老咖啡店的厚瓷杯，很有古早味。现在放点东西进去。', mug: '玻璃杯，里面看得清清楚楚。现在放点东西进去。', tall: '高玻璃杯，是做冰饮的。现在放点东西进去。', bag: 'Ta pau 就是打包。装好了，拉绳子绑起来。' },
     spoons: ['', '一勺。现在是 siew dai（少甜）。', '两勺。这就是正常甜。', '三勺。Gah dai，加甜。这么爱甜啊？', '四勺！连蚂蚁都来排队了。'],
     milo: ['', '一勺美禄。', '两勺美禄。现在要加热水。', '三勺。Gau：浓。', '整罐倒进去也可以啦。'],
     word: (en, w) => `${en}：${w.gloss}`, mixed: '搅匀了。叮，叮，叮。', tied: '绑好了。挂在手指上就可以走。', normalNow: '现在是正常浓度，不用特别说。', oDrops: '加了炼奶，就不叫 O 了。',
@@ -126,7 +126,7 @@ export default {
     hint: '提示', serve: '端给客人', tie: '绑袋子', brew: { kopi: '泡咖啡', teh: '泡茶' },
     stopHere: '到这里', fullMark: '满', marks: { po: '淡', normal: '正常', gau: '浓', dilo: '不加水' },
     tabs: { cups: '杯子', milk: '奶', pots: '饮料', extra: '加料', finish: '搅拌', sides: '吃的' },
-    items: { cup: '咖啡杯', mug: '玻璃杯', tall: '高玻璃杯', bag: '打包袋', condensed: '炼奶', evap: '淡奶', sugar: '糖', kopi: 'Kopi 咖啡', teh: 'Teh 茶', milo: 'Milo 美禄', water: '热水', ice: '冰块', butter: '牛油', ginger: '姜', spoon: '茶匙', jug: '拉茶杯', towel: '毛巾', toast: '咖椰吐司', eggs: '半生熟蛋' },
+    items: { cup: '咖啡杯', classic: '古早杯', mug: '玻璃杯', tall: '高玻璃杯', bag: '打包袋', condensed: '炼奶', evap: '淡奶', sugar: '糖', kopi: 'Kopi 咖啡', teh: 'Teh 茶', milo: 'Milo 美禄', water: '热水', ice: '冰块', butter: '牛油', ginger: '姜', spoon: '茶匙', jug: '拉茶杯', towel: '毛巾', toast: '咖椰吐司', eggs: '半生熟蛋' },
     itemHelp: (name) => `${name}。拖过来用，或者按一下，自动放一份。`,
     drink: '按住喝', biteToast: '咬吐司', eatEggs: '吃鸡蛋', makeBack: (by) => (by ? `回请 ${by} 一杯` : '回请一杯'), another: '再做一杯', own: '自己做一杯', info: '里面有什么？',
     menuTitle: '点一杯', menuLede: '选一杯，照你平时的叫法打，或者自己配。然后跟着提示做。不懂行话也没关系，全部都有中文。', sayIt: '照你平时的叫法打', sample: 'kopi c peng，或 咖啡 少甜 冰', called: '大家常点的', build: (n) => `或者自己配，一共 ${n} 种`, make: '做这杯', any: '随便来一杯',

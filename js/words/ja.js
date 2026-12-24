@@ -105,10 +105,10 @@ export default {
 
   say: {
     setting: '開店準備中…', cantOpen: 'お店を開けられなかった。通信を確認して、もう一度開いて。', pouring: '注いでいます…',
-    firstBrew: 'まずいれよう。布フィルターを3回、上げて下げて。', orderBrew: '注文だよ！まずいれよう。布フィルターを3回、上げて下げて。', keepGoing: 'その調子。上げて、下げて。', brewFirst: '先にいれよう。布のフィルターを上げ下げして。', hintBrew: 'フィルターを上に引いて、下ろす。緑のボタンでもOK。',
+    firstBrew: 'まずいれよう。布フィルターを3回、上げて下げて。', orderBrew: '注文だよ！まずいれよう。布フィルターを3回、上げて下げて。', bitMore: 'もう少し。線まで。', keepGoing: 'その調子。上げて、下げて。', brewFirst: '先にいれよう。布のフィルターを上げ下げして。', hintBrew: 'フィルターを上に引いて、下ろす。緑のボタンでもOK。',
     dips: ['', '1回。あと2回。', 'いい香り。あと1回。', 'これこれ。'],
     takeCup: '次はカップ。どれでもいいよ。', needCup: '先にカップを。', upToYou: 'ミルクから？砂糖から？いきなりポット？お好きにどうぞ。',
-    placed: { cup: '定番の花柄カップ。さあ、何か入れて。', mug: 'ガラスマグ、中がよく見える。さあ、何か入れて。', tall: '背の高いグラスはアイス用。さあ、何か入れて。', bag: 'Ta pau は持ち帰り。入れたら、ひもを引いてしばって。' },
+    placed: { cup: '定番の花柄カップ。さあ、何か入れて。', classic: '昔ながらの、ぽってり厚手のカップ。さあ、何か入れて。', mug: 'ガラスマグ、中がよく見える。さあ、何か入れて。', tall: '背の高いグラスはアイス用。さあ、何か入れて。', bag: 'Ta pau は持ち帰り。入れたら、ひもを引いてしばって。' },
     spoons: ['', '1杯。今は siew dai（甘さひかえめ）。', '2杯。これがふつうの甘さ。', '3杯。Gah dai、甘さ多め。甘党だね？', '4杯！アリまで並びはじめるよ。'],
     milo: ['', 'ミロを1杯。', 'ミロを2杯。次はお湯だね。', '3杯。Gau、濃いめ。', 'いっそ缶ごと入れちゃう？'],
     word: (en, w) => `「${w.read}」${w.stop ? '。' : 'は'}${w.gloss}`, mixed: 'よく混ざった。チリン、チリン。', tied: 'しばった。指にかけて、いってらっしゃい。', normalNow: 'ふつうの濃さになった。これは何も言わなくていい。', oDrops: '練乳が入ったから、O は消える。',
@@ -134,7 +134,7 @@ export default {
     hint: 'ヒント', serve: 'お出しする', tie: '袋をしばる', brew: { kopi: 'コーヒーをいれる', teh: '紅茶をいれる' },
     stopHere: 'ここまで', fullMark: '満杯', marks: { po: '薄め', normal: 'ふつう', gau: '濃いめ', dilo: 'お湯なし' },
     tabs: { cups: 'カップ', milk: 'ミルク', pots: '飲みもの', extra: '追加', finish: '混ぜる', sides: '食べもの' },
-    items: { cup: 'コピ\u200bカップ', mug: 'ガラス\u200bマグ', tall: 'トール\u200bグラス', bag: '持ち帰り\u200b袋', condensed: '練乳', evap: 'エバ\u200bミルク', sugar: '砂糖', kopi: 'Kopi コーヒー', teh: 'Teh 紅茶', milo: 'Milo ミロ', water: 'お湯', ice: '氷', butter: 'バター', ginger: 'しょうが', spoon: 'スプーン', jug: '泡立て\u200bマグ', towel: 'ふきん', toast: 'カヤ\u200bトースト', eggs: '半熟卵' },   // \u200b marks where a tag may break onto a second line
+    items: { cup: 'コピ\u200bカップ', classic: 'レトロ\u200bカップ', mug: 'ガラス\u200bマグ', tall: 'トール\u200bグラス', bag: '持ち帰り\u200b袋', condensed: '練乳', evap: 'エバ\u200bミルク', sugar: '砂糖', kopi: 'Kopi コーヒー', teh: 'Teh 紅茶', milo: 'Milo ミロ', water: 'お湯', ice: '氷', butter: 'バター', ginger: 'しょうが', spoon: 'スプーン', jug: '泡立て\u200bマグ', towel: 'ふきん', toast: 'カヤ\u200bトースト', eggs: '半熟卵' },   // \u200b marks where a tag may break onto a second line
     itemHelp: (name) => `${name}。ドラッグして使うか、押すと1回分入る。`,
     drink: '長押しで飲む', biteToast: 'トースト', eatEggs: '半熟卵', makeBack: (by) => (by ? `${by} さんにお返し` : 'お返しを作る'), another: 'もう1杯作る', own: '自分で作る', info: '中身は？',
     menuTitle: '注文をえらぶ', menuLede: '選んでも、いつもの言い方で打っても、自分で組み立ててもOK。あとはヒントどおりに作るだけ。言葉を知らなくても、全部に日本語つき。', sayIt: '注文する言い方で打つ', sample: 'kopi c peng、アイスコーヒー', called: 'よく聞く注文', build: (n) => `自分で組み立てる（全${n}通り）`, make: 'これを作る', any: 'おまかせ',

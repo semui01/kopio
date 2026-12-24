@@ -122,3 +122,11 @@ test('powder on ice is a dinosaur; powder in the cup is just Milo', () => {
   const m = { ...L.blankMix(), vessel: 'tall', cond: 2, milo: 2, water: 0.8 }; assert.equal(L.nameText(L.specOf(m)), 'Milo'); assert.equal(L.nameText(L.specOf({ ...m, ice: 5 })), 'Milo Peng');
   assert.equal(L.nameText(L.specOf({ ...m, ice: 5, dust: 1 })), 'Milo Dinosaur'); assert.equal(L.specOf({ ...L.blankMix(), milo: 2 }), null, 'dry powder is not a drink'); assert.equal(L.nameText(L.specOf({ ...m, water: 0.3, kopi: 0.5 })), 'Neslo');
 });
+
+test('the link remembers what the drink was made in', () => {
+  const s = (t) => L.parse(t).spec, trip = (t, v) => { const h = L.encodeLink(s(t), 'Mei', ['toast'], v), d = L.decodeLink('#' + h); assert.deepEqual(d.spec, L.tidy(s(t)), h); assert.equal(d.by, 'Mei'); assert.deepEqual(d.food, ['toast']); return [h, L.mixFor(d.spec, d.vessel).vessel]; };
+  assert.deepEqual(trip('kopi', 'classic'), ['kopi-in-classic-with-toast-by-mei', 'classic']); assert.deepEqual(trip('kopi', 'mug'), ['kopi-in-mug-with-toast-by-mei', 'mug']); assert.deepEqual(trip('kopi peng', 'mug'), ['kopi-peng-in-mug-with-toast-by-mei', 'mug']);
+  for (const [t, v] of [['kopi', 'cup'], ['kopi peng', 'tall'], ['kopi ta pau', 'bag'], ['kopi', ''], ['kopi', 'bucket'], ['kopi', 'bag'], ['kopi ta pau', 'classic']]) assert.equal(trip(t, v)[0], L.encodeLink(s(t), 'Mei', ['toast']), `${t} in ${v || 'nothing'}: the usual one goes without saying`);
+  assert.equal(L.decodeLink('#kopi-in-bucket'), null); for (const v of L.CUPS) for (const by of ['In Classic', 'Mug']) assert.equal(L.decodeLink('#' + L.encodeLink(s('teh'), by, [], v)).by, by);
+  for (const c of ['cup', 'classic', 'mug']) assert.ok(L.stepsFor(s('teh'))[0].tools.includes(c)); assert.match(L.slip(s('teh peng'), 'classic', L.blankMix(), L.stepsFor(s('teh peng'))[0]), /ice/i);
+});

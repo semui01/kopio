@@ -25,7 +25,7 @@ export class Sound {
   }
   /** Silence the pour now. */
   hush() { if (!this.stream || !this.flowing) return; this.flowing = false; const t = this.ctx.currentTime, g = this.stream.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.035); g.setValueAtTime(0, t + 0.4); }
-  ting(v = 1, type) { if (!this.ok('ting', 0.05)) return; this.chime(type === 'cup' ? [[2790, 0.20, 0.10], [4380, 0.13, 0.06], [6900, 0.07, 0.03]] : [[2240, 0.32, 0.08], [3910, 0.24, 0.06], [6050, 0.12, 0.03]], v, 0.06); }
+  ting(v = 1, type) { if (!this.ok('ting', 0.05)) return; this.chime(type === 'cup' || type === 'classic' ? [[2790, 0.20, 0.10], [4380, 0.13, 0.06], [6900, 0.07, 0.03]] : [[2240, 0.32, 0.08], [3910, 0.24, 0.06], [6050, 0.12, 0.03]], v, 0.06); }
   clink(v = 1, type) { if (!this.ok('clink', 0.06)) return; const t = this.ctx.currentTime; this.hiss(t, 0.07, 0.22 * v, 'lowpass', 420); this.chime(type === 'bag' ? [[180, 0.08, 0.12]] : [[1320, 0.10, 0.09], [2510, 0.13, 0.07], [4020, 0.07, 0.04]], v); }
   ice(v = 1) { if (!this.ok('ice', 0.045)) return; const t = this.ctx.currentTime, f = 2900 + Math.random() * 1900; this.tone(f, t, 0.07, 0.08 * v); this.tone(f * 1.63, t, 0.045, 0.05 * v); this.hiss(t, 0.03, 0.08 * v, 'highpass', 4200); }
   plop(v = 1) { if (!this.ok('plop', 0.05)) return; const t = this.ctx.currentTime; this.tone(360, t, 0.13, 0.22 * v, 'sine', 130); this.hiss(t, 0.09, 0.06 * v, 'bandpass', 900); }

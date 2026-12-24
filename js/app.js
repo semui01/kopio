@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) =
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('kopio.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('kopio.' + k, JSON.stringify(v)); } catch {} } };
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wide = matchMedia('(min-width: 900px) and (min-height: 520px)'), sideways = matchMedia('(max-height: 519px) and (orientation: landscape)');
 
-const GROUPS = [['cups', ['cup', 'mug', 'tall', 'bag']], ['milk', ['condensed', 'evap', 'sugar']], ['pots', ['kopi', 'teh', 'milo', 'water']], ['extra', ['ice', 'butter', 'ginger']], ['finish', ['spoon', 'jug', 'towel']], ['sides', ['toast', 'eggs']]];
+const GROUPS = [['cups', L.CUPS], ['milk', ['condensed', 'evap', 'sugar']], ['pots', ['kopi', 'teh', 'milo', 'water']], ['extra', ['ice', 'butter', 'ginger']], ['finish', ['spoon', 'jug', 'towel']], ['sides', ['toast', 'eggs']]];
 const KEEP = ['condensed', 'sugar', 'milo', 'ice', 'spoon', 'butter', 'ginger', 'towel'];   // what held it stays on the shelf when you take it: the tin, the bowl, the plate, the rail
 
 const art = new Art(), sound = new Sound(), music = new Music(sound), items = {};
@@ -24,7 +24,7 @@ const stage = new Stage({ canvas: $('hand'), art, sound, hooks: {
   gate(id) {
     const m = stage.mix;
     if (mode === 'order' && order) return L.slip(order.spec, id, m, order.steps[order.i], W);
-    if (m.tied && !['toast', 'eggs', 'towel', 'cup', 'mug', 'tall', 'bag'].includes(id)) return W.say.isTied;
+    if (m.tied && !['toast', 'eggs', 'towel', ...L.CUPS].includes(id)) return W.say.isTied;
     if (id === 'string' && !L.specOf(m)) return W.say.drinkFirst;
     if (id === 'spoon' && L.volume(m) < 0.04) return W.no.nothingYet;
     if (id === 'milo' && m.dust > 1.6) return W.say.permit;
@@ -34,7 +34,7 @@ const stage = new Stage({ canvas: $('hand'), art, sound, hooks: {
   limit(id, auto) { if (mode !== 'order' || !order) return null; const s = order.steps[order.i]; return s.pour && s.tools.includes(id) ? { key: s.top ? 'total' : s.key, max: auto ? s.aim : s.hi } : null; },
   enough() { sound.slip(); say(order?.steps[order.i]?.top ? W.say.stopFull : W.say.stop, 'no'); },
   change: (m, what) => changed(m, what), slip(msg, id) { say(msg, 'no'); sound.slip(); navigator.vibrate?.(18); if (order && mode === 'order') { order.slips++; order.miss++; if (order.miss >= 2) hint(true); } },
-  noCup() { say(W.say.needCup, 'no'); sound.slip(); navigator.vibrate?.(18); glow(['cup', 'mug', 'tall', 'bag']); },
+  noCup() { say(W.say.needCup, 'no'); sound.slip(); navigator.vibrate?.(18); glow(L.CUPS); },
   dip(n) { say(W.say.dips[Math.min(3, n)]); navigator.vibrate?.(12); idle = 0; },
   brewed() { store.set('brewed', true); if (!stage.cup) prompt(); buttons(); }, placed(t) { navigator.vibrate?.(10); idle = 0; if (mode !== 'order') say(W.say.placed[t]); buttons(); },
   noRoom: (id) => mode !== 'order' && ['kopi', 'teh', 'water', 'evap', 'condensed', 'milo', 'ice'].includes(id) && !(id === 'milo' && stage.mix.ice >= 3),   // dry powder sits on top of the ice
@@ -161,7 +161,7 @@ $('menu').addEventListener('close', () => modeButtons());
 // ------------------------------------------------------------------ serve, sign, share
 let served = null;
 const base = () => { const m = document.querySelector('meta[name=kopio-url]').content; return framed && m ? m : m && location.protocol === 'file:' ? m : location.href.split('#')[0].replace(/index\.html$/, ''); };
-const link = () => `${base()}#${L.encodeLink(served.spec, served.by, served.sides)}`;
+const link = () => `${base()}#${L.encodeLink(served.spec, served.by, served.sides, served.mix.vessel)}`;
 function serve() {
   if (serving || !spec) return; serving = true; queue = []; stage.served = true; if (stage.tool) stage.release(); sound.bell(); say(W.say.orderUp); buttons();
   const s = L.specOf(stage.mix), o = mode === 'order' ? order : null, sides = stage.sides.map((x) => x.id);
@@ -200,9 +200,9 @@ $('card').addEventListener('close', () => { if (!table) unhash(); const f = next
 /** The few pictures a set table needs, so a friend on a slow phone can drink while the stall's tools are still on their way. */
 function tablePictures(m, food) { const V = VESSELS[m.vessel], bag = m.vessel === 'bag', iced = m.ice > 2; return [...V.body, V.shade, V.shadow, m.vessel + '_full', bag && 'bag_tied', (bag || iced) && 'straw', iced && 'ice', m.dust > 0 && 'mound', m.butter > 0 && 'butterpat', m.ginger > 0 && 'gingerbits', ...food, food.length && 'sh_plate'].filter(Boolean); }
 const fill = (m) => ({ ...L.blankMix(), ...m });
-function enterTable({ spec: s, mix = null, food = [], by = '' }) {
+function enterTable({ spec: s, mix = null, food = [], by = '', vessel = '' }) {
   for (const d of ['menu', 'help', 'card']) if ($(d).open) $(d).close(); const mine = by === null, name = L.nameText(s); mode = 'diy'; order = null; queue = []; modeButtons(); $('stall').classList.add('table'); $('ghost').hidden = true;
-  mix = fill(mix || L.mixFor(s)); table = { spec: s, mix, food, by, mine, name, low: 1 };
+  mix = fill(mix || L.mixFor(s, vessel)); table = { spec: s, mix, food, by, mine, name, low: 1 };
   $('t-drink').hidden = false; $('t-drink').disabled = false; $('t-toast').hidden = !food.includes('toast'); $('t-eggs').hidden = !food.includes('eggs'); for (const f of food) $('t-' + f).disabled = false; $('tray').classList.remove('done'); tray(); $('t-own').hidden = mine; $('tray').hidden = false;
   light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); edge(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
 }
@@ -216,7 +216,7 @@ function finished() { if (!table) return; $('tray').classList.add('done'); sound
 const gone = () => (table.mine ? W.say.allGoneMine : W.say.allGone(table.by));
 { const d = $('t-drink'), on = (e) => { if (e.type === 'keydown' && !['Enter', ' '].includes(e.key)) return; if (e.repeat) return; e.preventDefault(); sound.wake(); stage.startSip(); }, off = () => stage.endSip(); d.addEventListener('pointerdown', (e) => { try { d.setPointerCapture(e.pointerId); } catch {} on(e); }); for (const t of ['pointerup', 'pointercancel', 'keyup', 'blur']) d.addEventListener(t, off); d.addEventListener('keydown', on); d.addEventListener('contextmenu', (e) => e.preventDefault()); d.addEventListener('click', (e) => { if (!e.detail && !stage.sip) { on(e); setTimeout(off, 60); } }); }   // the click is for screen readers, which can't hold
 for (const f of L.FOODS) $('t-' + f).onclick = () => { sound.wake(); stage.bite(f); };
-$('t-make').onclick = () => { const t = table; leaveTable(); if (t.mine) { fresh(); if (wasOrder) openMenu(); } else startOrder(t.spec); }; $('t-own').onclick = () => { leaveTable(); fresh(); }; $('t-info').onclick = () => { if (table) openCard({ spec: table.spec, mix: fill(L.mixFor(table.spec)), sides: table.food, friend: table.mine ? '' : table.by }); };
+$('t-make').onclick = () => { const t = table; leaveTable(); if (t.mine) { fresh(); if (wasOrder) openMenu(); } else startOrder(t.spec); }; $('t-own').onclick = () => { leaveTable(); fresh(); }; $('t-info').onclick = () => { if (table) openCard({ spec: table.spec, mix: fill(L.mixFor(table.spec, table.mix.vessel)), sides: table.food, friend: table.mine ? '' : table.by }); };
 function fromLink() { const d = L.decodeLink(location.hash); if (!d) return false; enterTable(d); return true; }
 addEventListener('hashchange', fromLink);
 
@@ -229,7 +229,7 @@ function buildShelves() {
     for (const id of ids) {
       const [w, h] = size('s_' + id), keep = KEEP.includes(id), a = el('img', { className: 'a', loading: table ? 'lazy' : 'eager', src: `assets/s_${id}.webp`, alt: '', draggable: false }), pic = el('span', { className: 'pic' }, a); let b = null; a.style.cssText = `--w:${w.toFixed(2)};--h:${h.toFixed(2)}`; a.width = Math.round(w * 10); a.height = Math.round(h * 10);
       if (keep) { b = el('img', { className: 'b', loading: table ? 'lazy' : 'eager', src: `assets/s_${id}_x.webp`, alt: '', draggable: false }); const [w2, h2] = size(`s_${id}_x`), m = art.meta['s_' + id], x = art.meta[`s_${id}_x`], low = (q) => (q.h - q.oy) / q.ppu; b.style.cssText = `--w:${w2.toFixed(3)};--h:${h2.toFixed(3)};--k:var(--kk, 1px);--dx:${(m.ox / m.ppu - x.ox / x.ppu).toFixed(3)};--dy:${(low(m) - low(x)).toFixed(3)}`; pic.append(b); }
-      const btn = el('button', { className: 'item' + (keep ? ' keep' : '') }, pic, el('span', { className: 'tag' })); btn.dataset.id = id; items[id] = { btn, a, b, group }; sec.append(btn); sum += w + 1.4; tall = Math.max(tall, h);
+      const btn = el('button', { className: 'item' + (keep ? ' keep' : '') }, pic, el('span', { className: 'tag' })); btn.dataset.id = id; items[id] = { btn, a, b, group }; if (id === 'classic') { sec.append(el('div', { className: 'pair' }, items.cup.btn, btn)); sum += w - 8.8; } else { sec.append(btn); sum += w + 1.4; } tall = Math.max(tall, h);   // 8.8 cm: how far the two china cups overlap, see .pair
     } requestAnimationFrame(() => sec.style.setProperty('--x', sec.offsetLeft + 'px')); sec.style.setProperty('--sum', sum.toFixed(1)); sec.style.setProperty('--tallest', tall.toFixed(1)); return sec;
   }));
   $('rack').addEventListener('scroll', markTab, { passive: true }); labels(); markTab(); matchVariants();
@@ -239,8 +239,8 @@ function labels() { for (const b of $('tabs').children) b.textContent = W.ui.tab
 /** On a narrow shelf the name tags first get a little smaller, then break onto two lines, so they never run into each other. */
 function tags() {
   for (const g of $('rack').children) {
-    const ids = [...g.children].map((b) => b.dataset.id); g.classList.remove('two'); g.style.removeProperty('--tag'); if (!wide.matches) continue;
-    const most = innerHeight <= 700 ? 13 : 14, room = g.clientWidth - 5 * ids.length, need = (f) => ids.reduce((s, id) => s + Math.max(items[id].a.offsetWidth, wide1(`500 ${f}px Rubik, ${W.face}`, W.ui.items[id].replace(/\u200b/g, '')) + 2 * (f - 5)), 0);
+    const ids = [...g.querySelectorAll('.item')].map((b) => b.dataset.id).filter((id) => id !== 'classic'), broad = (id) => (items[id].btn.closest('.pair') || items[id].a).offsetWidth; g.classList.remove('two'); g.style.removeProperty('--tag'); if (!wide.matches) continue;
+    const most = innerHeight <= 700 ? 13 : 14, room = g.clientWidth - 5 * ids.length, need = (f) => ids.reduce((s, id) => s + Math.max(broad(id), wide1(`500 ${f}px Rubik, ${W.face}`, W.ui.items[id].replace(/\u200b/g, '')) + 2 * (f - 5)), 0);
     let f = most; while (f > 12 && need(f) > room) f -= 0.5; g.style.setProperty('--tag', f + 'px'); g.classList.toggle('two', need(f) > room);
   }
 }
@@ -251,18 +251,25 @@ function markTab() { const r = $('rack'), mid = r.scrollLeft + 60, end = r.scrol
 
 // ------------------------------------------------------------------ hands
 let mute = false;
-$('rack').addEventListener('pointerdown', (e) => { const b = e.target.closest('.item'); if (!b || e.button > 0 || drag) return; sound.wake(); drag = { id: b.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', el: b, on: false }; });
+/** What your finger is on. The two china cups overlap: the one in front where you can see it, otherwise the one behind. */
+function itemAt(e) {
+  const b = e.target.closest('.item'); if (!b?.parentElement.classList.contains('pair') || !(e.clientX || e.clientY)) return b;
+  const on = (id) => { const { a, btn } = items[id], m = art.meta['s_' + id], r = a.getBoundingClientRect(), k = r.width / m.w, u = ((e.clientX - r.left) / k - m.ox) / m.ppu, v = (m.oy - (e.clientY - r.top) / k) / m.ppu; return !btn.classList.contains('gone') && (Math.hypot(u / 7.6, (v - 1) / 4) < 1 || (u > -4.5 && u < 6.5 && v > 0 && v < 9.8)); };
+  return on('classic') ? items.classic.btn : on('cup') ? items.cup.btn : b;
+}
+$('rack').addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const b = itemAt(e); for (const id of ['cup', 'classic']) items[id].btn.classList.toggle('up', items[id].btn === b); }); $('rack').addEventListener('pointerleave', () => { for (const id of ['cup', 'classic']) items[id].btn.classList.remove('up'); });
+$('rack').addEventListener('pointerdown', (e) => { const b = itemAt(e); if (!b || e.button > 0 || drag) return; sound.wake(); drag = { id: b.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', el: b, on: false }; });
 $('stage').addEventListener('pointerdown', (e) => { if (e.target.closest('button') || drag) return; sound.wake(); stopScript(); const w = stage.pick(e.clientX, e.clientY); if (!w || (table && !started)) return; e.preventDefault(); stage.grabStage(w, e.clientX, e.clientY); if (table) { table.held = true; $('ghost').hidden = true; } drag = { stage: w, x: e.clientX, y: e.clientY, pid: e.pointerId, on: true, moved: false }; try { $('stage').setPointerCapture(e.pointerId); } catch {} });
 addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.pid) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (drag.stage) { if (Math.hypot(dx, dy) > 6) drag.moved = true; stage.move(e.clientX, e.clientY); return; }
   if (!drag.on) { const free = wide.matches || !drag.touch; if (free ? Math.hypot(dx, dy) < 6 : !(dy < -7 && Math.abs(dy) > Math.abs(dx) * 0.55)) return; if (drag.el.classList.contains('gone')) return; stopScript(); const s = slot(drag.id); if (!s) return; drag.on = true; mute = true; stage.grab(drag.id, s, e.clientX, e.clientY, drag.touch); try { drag.el.setPointerCapture(e.pointerId); } catch {} if (!dragged) { dragged = true; store.set('dragged', true); } $('ghost').hidden = true; document.body.style.cursor = 'grabbing'; }
   stage.move(e.clientX, e.clientY);
 });
-const drop = (e) => { sound.wake(); if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; document.body.style.cursor = ''; if (d.on) { const st = mode === 'order' && order ? order.steps[order.i] : null; if (st?.pour && st.tools.includes(d.id) && !st.done(stage.mix) && stage.mix[st.key] > 0.02) setTimeout(() => { if (order?.steps[order.i] === st && !st.done(stage.mix) && !stage.tool) say('A bit more. Up to the line.'); }, 500); stage.release(); } if (d.stage && !d.moved && e.type === 'pointerup' && (d.stage === 'sock' || d.stage === 'string')) stage.auto(d.stage); if (d.on && !d.stage) setTimeout(() => (mute = false), 60); idle = 0; };
+const drop = (e) => { sound.wake(); if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; document.body.style.cursor = ''; if (d.on) { const st = mode === 'order' && order ? order.steps[order.i] : null; if (st?.pour && st.tools.includes(d.id) && !st.done(stage.mix) && stage.mix[st.key] > 0.02) setTimeout(() => { if (order?.steps[order.i] === st && !st.done(stage.mix) && !stage.tool) say(W.say.bitMore); }, 500); stage.release(); } if (d.stage && !d.moved && e.type === 'pointerup' && (d.stage === 'sock' || d.stage === 'string')) stage.auto(d.stage); if (d.on && !d.stage) setTimeout(() => (mute = false), 60); idle = 0; };
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop); addEventListener('blur', () => { if (drag?.on) stage.release(); drag = null; });
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stall')) e.preventDefault(); });
-$('rack').addEventListener('click', (e) => { const b = e.target.closest('.item'); if (!b || mute) return; sound.wake(); use(b.dataset.id); });
-function use(id) { if (table) return; $('ghost').hidden = true; if (stage.brew && !['cup', 'mug', 'tall', 'bag', 'toast', 'eggs'].includes(id)) { if (id === stage.brew.kind) stage.auto('sock'); else say(W.say.brewFirst, 'no'); return; } if (stage.script || stage.tool || items[id]?.btn.classList.contains('gone')) { if (queue.length < 4) queue.push(id); return; } stage.auto(id, slot(id)); idle = 0; }
+$('rack').addEventListener('click', (e) => { const b = itemAt(e); if (!b || mute) return; sound.wake(); use(b.dataset.id); });
+function use(id) { if (table) return; $('ghost').hidden = true; if (stage.brew && ![...L.CUPS, 'toast', 'eggs'].includes(id)) { if (id === stage.brew.kind) stage.auto('sock'); else say(W.say.brewFirst, 'no'); return; } if (stage.script || stage.tool || items[id]?.btn.classList.contains('gone')) { if (queue.length < 4) queue.push(id); return; } stage.auto(id, slot(id)); idle = 0; }
 function stopScript() { if (stage.script) { stage.script = null; if (stage.brew) stage.brew.grab = null; if (stage.tool || stage.pull) stage.release(); } queue = []; }
 addEventListener('visibilitychange', () => { if (document.hidden) stage.endSip(); sound.sleep(document.hidden); music.sync(); }); $('main').onclick = () => { sound.wake(); if (stage.brew) { if (!stage.script) stage.auto('sock'); return; } const t = $('main').dataset.does; if (t === 'tie') stage.auto('string'); else if (t === 'serve') serve(); };
 $('again').onclick = () => { sound.wake(); sound.lift(); fresh(); }; $('hint').onclick = () => hint();
@@ -310,7 +317,7 @@ function layout() {
   const r = $('stage').getBoundingClientRect(), mid = r.left + r.width / 2, sign = side ? 0 : w ? (innerHeight < 780 ? 176 : 204) : innerWidth > 640 ? 200 : innerHeight < 640 ? 124 : 148;   // room kept for the sign and the slip, so the counter doesn't move for every new word
   room = { w, r, mid, side, cx: mid + (w ? 0 : Math.min(16, r.width / 24)), two: side ? 4 : w ? (innerHeight < 780 ? 150 : 180) : innerHeight < 640 ? 108 : 122, slip: (w ? slipFor('') : SLIP) + (order && !side ? ($('hint').closest('.chitbar') ? 40 : 10) : 0) };
   if (table) { // a clean table: the drink at the back, plates in front of it (phone) or either side (computer)
-    const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 0.6); room.up = flat ? 5.8 : n ? 9.8 : 5.6; room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), (r.height - (side ? 0 : signEnd() + slipFor(hello()))) / (tall + room.up))); if (!flat) room.cx = mid + 0.6 * room.close;
+    const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 1.1); room.up = flat ? 5.8 : n ? 9.8 : 5.6; room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), (r.height - (side ? 0 : signEnd() + slipFor(hello()))) / (tall + room.up))); if (!flat) room.cx = mid + 0.6 * room.close;
     stage.foodAt = (id, k) => { const S = stage.S, left = id === 'toast' ? -1 : 1; return flat ? { x: room.cx + left * 15.6 * S, y: r.bottom - (room.up - 1.6) * S, s: S * 0.98 } : { x: k > 1 ? mid + left * Math.min(r.width * 0.245, 7 * S) : mid, y: r.bottom - 3.7 * S, s: k > 1 ? Math.min(S * 0.78, r.width / 33) : S * 0.9 }; };
   } else { room.up = w ? 5.6 : 4.15; room.close = Math.max(10.5, Math.min(w ? 25 : 27, r.width / (w ? 23 : 24.5), (r.height - sign) / (w ? 19.5 : 19))); }
   root.setProperty('--sw', r.width + 'px'); root.setProperty('--deep', table ? (flat ? 13 : table.food.length ? 15.6 : 11) : w ? 12.6 : 9.4); scaleTo(ease()); if (!table) { if (items.cup) tags(); matchVariants(); markTab(); }

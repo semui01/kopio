@@ -10,6 +10,7 @@ const lin = (t) => (z) => { if (z <= t[0][0]) return t[0][1]; for (let i = 1; i 
 // r(z): outline of the drink. Through thick glass a drink looks as wide as the glass itself, so glasses use the outer wall.
 export const VESSELS = {
   cup: { z0: 1.36, full: 5.85, brim: 6.75, r: lin([[1.34, 1.2], [1.54, 2.2], [2.22, 3.0], [3.47, 3.46], [5.02, 3.72], [7.08, 4.04]]), rim: { r: 4.04, z: 7.1 }, opaque: true, squash: 1, body: ['saucer', 'kopicup'], shadow: 'sh_cup', half: 7.4, tall: 7.1 },
+  classic: { z0: 1.42, full: 6.6, brim: 7.55, r: lin([[1.40, 1.2], [1.74, 2.2], [2.37, 2.86], [3.22, 3.20], [4.82, 3.43], [6.62, 3.57], [7.9, 3.64]]), rim: { r: 3.64, z: 7.92 }, opaque: true, squash: 1, body: ['saucer_classic', 'cup_classic'], shadow: 'sh_classic', half: 7.45, tall: 8.05 },
   mug: { z0: 1.15, full: 7.5, brim: 9.1, r: lin([[1.0, 3.5], [1.4, 3.72], [2.1, 3.79], [9.5, 3.82]]), rim: { r: 3.47, z: 9.45 }, squash: 1, body: ['mug'], shadow: 'sh_mug', half: 4.2, tall: 9.5 },
   tall: { z0: 1.35, full: 10.5, brim: 14.1, r: lin([[1.2, 2.86], [1.6, 3.06], [2.4, 3.2], [14.6, 3.73]]), rim: { r: 3.52, z: 14.6 }, squash: 1, body: ['tall'], shadow: 'sh_tall', half: 3.8, tall: 14.7 },
   bag: { z0: 0.06, full: 7.2, brim: 9.7, r: lin([[0, 2.4], [0.25, 3.3], [0.9, 4.08], [2.4, 4.66], [4.6, 4.82], [6.8, 4.68], [8.6, 4.38], [10.2, 4.1], [14.6, 4.0]]), rim: { r: 4.0, z: 14.4 }, squash: 0.8, body: ['bag_open'], shade: 'bag_shade', shadow: 'sh_bag', half: 4.8, tall: 14.8 },
@@ -37,7 +38,7 @@ export const TOOLS = {
   butter: { kind: 'drop', sprite: 'butterpat', mouse: [0, 0.4], touch: [0, 3.0], from: [-4.3, 1.2, 0] },
   ginger: { kind: 'drop', sprite: 'gingerbits', mouse: [0, 0.4], touch: [0, 3.0], from: [-2, 0.9, 0] },
   towel: { kind: 'wipe', sprite: 'towelhand', mouse: [0, 0], touch: [0, 1.2], from: [0, -8, 0] },
-  cup: { kind: 'vessel', mouse: [0, -3.4], touch: [0, -1.6] }, mug: { kind: 'vessel', mouse: [0, -4], touch: [0, -2] }, tall: { kind: 'vessel', mouse: [0, -6], touch: [0, -3] }, bag: { kind: 'vessel', mouse: [0, -6], touch: [0, -3] },
+  cup: { kind: 'vessel', mouse: [0, -3.4], touch: [0, -1.6] }, classic: { kind: 'vessel', mouse: [0, -3.8], touch: [0, -1.8] }, mug: { kind: 'vessel', mouse: [0, -4], touch: [0, -2] }, tall: { kind: 'vessel', mouse: [0, -6], touch: [0, -3] }, bag: { kind: 'vessel', mouse: [0, -6], touch: [0, -3] },
   toast: { kind: 'side', sprite: 'toast', mouse: [0, -2], touch: [0, 0.6] }, eggs: { kind: 'side', sprite: 'eggs', mouse: [0, -1.5], touch: [0, 0.6] },
 };
 /** How many bites until it is gone. Each bite has its own picture. */
@@ -60,9 +61,9 @@ export function drawVessel(ctx, art, x, y, S, st, { inside = null, shadow = 1 } 
   const V = VESSELS[st.type], py = (z) => y - z * CE * S, lift = st.lift || 0, m = st.mix, q = concentrations(m), milk = q.e + q.c;
   const clear = clamp(1 - milk * 22 - q.ml * 14), wet = st.level > V.z0 + 0.03 && volume(m) > 0.004, tie = st.tie || 0;
   if (shadow) art.draw(ctx, V.shadow, x + lift * S * 0.35, y + lift * S * CE, S * (1 + lift * 0.012), { alpha: shadow * (V.opaque ? 0.85 : 0.5) / (1 + lift * 0.28) });
-  if (V.opaque && (lift > 0.02 || st.tip) && st.home !== undefined) art.draw(ctx, 'saucer', x, st.home, S);
+  if (V.opaque && (lift > 0.02 || st.tip) && st.home !== undefined) art.draw(ctx, V.body[0], x, st.home, S);   // a cup of china leaves its saucer on the table
   if (st.tip) { ctx.save(); ctx.translate(x, y - 3.4 * S); ctx.rotate(st.tip); ctx.translate(-x, -(y - 3.4 * S)); }
-  if (V.opaque) for (const n of V.body) if (n !== 'saucer' || !(st.home !== undefined && (lift > 0.02 || st.tip))) art.draw(ctx, n, x, y, S);
+  if (V.opaque) for (const n of V.body) if (n !== V.body[0] || !(st.home !== undefined && (lift > 0.02 || st.tip))) art.draw(ctx, n, x, y, S);
   ctx.save();
   if (V.opaque) { ctx.beginPath(); ctx.ellipse(x, py(V.rim.z), V.rim.r * S, V.rim.r * SE * S, 0, 0, TAU); ctx.clip(); } else { silhouette(ctx, V, x, y, S, V.z0, Math.max(V.rim.z, st.level + 0.01)); ctx.clip(); }
   if (wet) {
