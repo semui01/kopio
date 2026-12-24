@@ -1,4 +1,6 @@
 // 日本語. Same shape as en.js, see the notes there. Extra here: read, how each kopi word sounds, shown in the help list and on the card.
+// The reading runs on into the note, 「ガウ」は…, or stops first when the note is a sentence of its own (stop: 「ユエンヤン・マイロ」。…).
+// A native speaker is checking these. The lines they have corrected are kept word for word in tests/words.test.mjs.
 const spoons = ['', 'スプーン1杯', 'スプーン2杯', 'スプーン3杯'];
 const skip = (q) => ({ o: 'O はミルクなし、kosong は砂糖なし。', c: 'Kosong は砂糖なし。' })[q.none] || '';
 const strength = (q) => ({ po: 'Po は薄め：', gau: 'Gau は濃いめ：', dilo: 'Di lo はお湯なし：' })[q.s.body] || '';
@@ -11,29 +13,35 @@ export default {
   words: {
     kopi: { read: 'コピ', mean: 'コーヒー', gloss: 'コーヒー。何も言わなければ、甘い練乳入り。' },
     teh: { read: 'テ', mean: '紅茶', gloss: '紅茶。何も言わなければ、甘い練乳入り。' },
-    yuanyang: { read: 'ユエンヤン', mean: 'コーヒー＋紅茶', gloss: 'コーヒーと紅茶を一杯に。', more: '名前はオシドリから。見た目のちがう二羽のペアだから。' },
+    yuanyang: { read: 'ユエンヤン', mean: 'コーヒー＋紅茶', stop: true, gloss: 'コーヒーと紅茶を一杯に。', more: '名前はオシドリから。見た目のちがう二羽のペアだから。' },
     milo: { read: 'マイロ', mean: '麦芽ココア', gloss: '麦芽ココア。日本でもおなじみのミロ。', more: '年配の人は Tak Giu（ボールを蹴る）と呼ぶ。缶にサッカー選手の絵があったから。' },
-    neslo: { read: 'ネスロ', mean: 'コーヒー＋ミロ', gloss: 'コーヒーとミロを一杯に。', more: '半分ネスカフェ、半分ミロ。だから Neslo。' },
-    tehmilo: { read: 'テ・マイロ', mean: '紅茶＋ミロ', gloss: '紅茶とミロを一杯に。' },
-    yymilo: { read: 'ユエンヤン・マイロ', mean: 'コーヒー＋紅茶＋ミロ', gloss: 'コーヒーと紅茶とミロ、全部を一杯に。勇気あるね。' },
-    o: { read: 'オー', mean: 'ミルクなし', gloss: '福建語の「黒」。ミルクなし。' },
+    neslo: { read: 'ネスロ', mean: 'コーヒー＋ミロ', stop: true, gloss: 'コーヒーとミロを一杯に。', more: '半分ネスカフェ、半分ミロ。だから Neslo。' },
+    tehmilo: { read: 'テ・マイロ', mean: '紅茶＋ミロ', stop: true, gloss: '紅茶とミロを一杯に。' },
+    yymilo: { read: 'ユエンヤン・マイロ', mean: 'コーヒー＋紅茶＋ミロ', stop: true, gloss: 'コーヒーと紅茶にミロまで入れちゃった。なかなか大胆だね。' },
+    o: { read: 'オー', mean: 'ミルクなし', gloss: '福建語で「黒」という意味。ミルクなし。' },
     c: { read: 'シー', mean: 'エバミルク', gloss: 'エバミルク（無糖練乳）。さらっと注げるほう。', more: 'C は昔のブランド、カーネーションの頭文字だと言う人が多い。' },
-    dino: { read: 'ダイナソー', mean: 'アイス、粉の山', gloss: 'アイスの上に、ミロの粉を山盛りに。' },
-    halia: { read: 'ハリア', mean: 'しょうが', gloss: 'マレー語で「しょうが」。' },
-    guyou: { read: 'グーユー', mean: 'バター', gloss: '福建語で「バター」。昔ながらの飲み方。' },
-    tarik: { read: 'タリック', mean: '泡立て', gloss: 'マレー語で「引っぱる」。高いところから注いで泡立てる。' },
-    kosong: { read: 'コソン', mean: '砂糖なし', gloss: 'マレー語で「ゼロ」。砂糖なし。' },
+    dino: { read: 'ダイナソー', mean: 'アイス、粉の山', stop: true, gloss: 'アイスの上に、ミロの粉を山盛りに。' },
+    halia: { read: 'ハリア', mean: 'しょうが', gloss: 'マレー語で「しょうが」という意味。' },
+    guyou: { read: 'グーユー', mean: 'バター', gloss: '福建語で「バター」という意味。昔ながらの飲み方。' },
+    tarik: { read: 'タリック', mean: '泡立て', gloss: 'マレー語で「引っぱる」という意味。高いところから注いで泡立てる。' },
+    kosong: { read: 'コソン', mean: '砂糖なし', gloss: 'マレー語で「ゼロ」という意味。砂糖なし。' },
     siewdai: { read: 'シウダイ', mean: '甘さひかえめ', gloss: '甘さひかえめ。' },
-    gahdai: { read: 'ガーダイ', mean: '甘さ多め', gloss: 'もっと甘く。' },
-    po: { read: 'ポー', mean: '薄め', gloss: '福建語で「薄い」。お湯多め。' },
-    gau: { read: 'ガウ', mean: '濃いめ', gloss: '福建語で「厚い」。お湯少なめ。' },
-    dilo: { read: 'ディロ', mean: 'お湯なし', gloss: '福建語で「まっすぐ落とす」。ポットから直接、お湯は一滴もなし。' },
-    peng: { read: 'ペン', mean: 'アイス', gloss: '福建語で「氷」。氷入り。' },
+    gahdai: { read: 'ガーダイ', mean: '甘さ多め', gloss: '甘さ多め。' },
+    po: { read: 'ポー', mean: '薄め', gloss: '福建語で「薄い」という意味。お湯は多め。' },
+    gau: { read: 'ガウ', mean: '濃いめ', gloss: '福建語で「濃い」という意味。お湯は少なめ。' },
+    dilo: { read: 'ディロ', mean: 'お湯なし', gloss: '福建語で「まっすぐ落とす」という意味。ポットから直接、お湯は一滴もなし。' },
+    peng: { read: 'ペン', mean: 'アイス', gloss: '福建語で「氷」という意味。氷入り。' },
     tapau: { read: 'タパオ', mean: '持ち帰り', gloss: 'お持ち帰り。' },
   },
 
   describe(s) {
-    const base = { kopi: 'コーヒー', teh: '紅茶', yuanyang: 'コーヒーと紅茶', milo: 'ミロ', neslo: 'コーヒーとミロ', tehmilo: '紅茶とミロ', yymilo: 'コーヒーと紅茶とミロ' }[s.base], a = [{ milk: `練乳入りの${base}`, o: `${base}、ミルクなし`, c: `エバミルク入りの${base}` }[s.milk]];
+    const brew = { neslo: 'コーヒー', tehmilo: '紅茶', yymilo: 'コーヒーと紅茶' }[s.base];
+    if (brew) {   // Milo added to something: one sentence for what it is, then the rest in a few words
+      const cold = s.peng || s.dino, rest = [s.milk === 'o' && 'ミルクなし', (s.milk !== 'milk' || s.sweet !== 'normal') && { kosong: '砂糖なし', siewdai: '甘さひかえめ', normal: '砂糖入り', gahdai: '甘さ多め' }[s.sweet], s.halia && 'しょうが入り', s.guyou && 'バター入り', s.dino && 'ミロの粉を山盛り', s.tapau && '持ち帰り'].filter(Boolean);
+      const how = { normal: '', po: '薄めの', gau: cold ? '濃厚で' : '濃厚な', dilo: 'お湯なしの' }[s.body] + (cold ? '冷たい' : '');
+      return `${{ milk: '練乳入りの', o: '', c: 'エバミルク入りの' }[s.milk]}${brew}にミロを${s.tarik ? '加えて泡立てた' : '加えた'}${how && '、' + how}一杯。${rest.length ? rest.join('、') + '。' : ''}`;
+    }
+    const base = { kopi: 'コーヒー', teh: '紅茶', yuanyang: 'コーヒーと紅茶', milo: 'ミロ' }[s.base], a = [{ milk: `練乳入りの${base}`, o: `${base}、ミルクなし`, c: `エバミルク入りの${base}` }[s.milk]];
     if (s.milk !== 'milk' || s.sweet !== 'normal') a.push({ kosong: '砂糖なし', siewdai: '甘さひかえめ', normal: '砂糖入り', gahdai: '甘さ多め' }[s.sweet]);
     if (s.halia) a.push('しょうが入り'); if (s.guyou) a.push('バター入り'); if (s.body !== 'normal') a.push({ po: '薄め', gau: '濃いめ', dilo: 'お湯なし' }[s.body]); if (s.tarik) a.push('泡立て');
     if (s.dino) a.push('アイス、ミロの粉を山盛り'); else if (s.peng) a.push('アイス'); if (s.tapau) a.push('持ち帰り'); return a.join('、') + '。';
@@ -103,7 +111,7 @@ export default {
     placed: { cup: '定番の花柄カップ。さあ、何か入れて。', mug: 'ガラスマグ、中がよく見える。さあ、何か入れて。', tall: '背の高いグラスはアイス用。さあ、何か入れて。', bag: 'Ta pau は持ち帰り。入れたら、ひもを引いてしばって。' },
     spoons: ['', '1杯。今は siew dai（甘さひかえめ）。', '2杯。これがふつうの甘さ。', '3杯。Gah dai、甘さ多め。甘党だね？', '4杯！アリまで並びはじめるよ。'],
     milo: ['', 'ミロを1杯。', 'ミロを2杯。次はお湯だね。', '3杯。Gau、濃いめ。', 'いっそ缶ごと入れちゃう？'],
-    word: (en, gloss) => `${en}：${gloss}`, mixed: 'よく混ざった。チリン、チリン。', tied: 'しばった。指にかけて、いってらっしゃい。', normalNow: 'ふつうの濃さになった。これは何も言わなくていい。', oDrops: '練乳が入ったから、O は消える。',
+    word: (en, w) => `「${w.read}」${w.stop ? '。' : 'は'}${w.gloss}`, mixed: 'よく混ざった。チリン、チリン。', tied: 'しばった。指にかけて、いってらっしゃい。', normalNow: 'ふつうの濃さになった。これは何も言わなくていい。', oDrops: '練乳が入ったから、O は消える。',
     isTied: 'もうしばってある。何も入らないよ。', drinkFirst: '先に飲みものを入れて。', permit: 'これ以上高くするなら、建築許可がいるよ。', pullLater: '先に飲みものを作ってから、引っぱる。',
     stopFull: 'ストップ！もういっぱい。', stop: 'ストップ、ストップ！もう十分。', spilled: 'あーあ、こぼれた。ふきんは棚にあるよ。',
     full: 'もういっぱい！あふれてるよ。', stillFull: 'あーあ、まだいっぱい！ふきんを使って。', noRoom: (what, again) => `${again ? 'まだ' : 'もう'}いっぱい！${what}は入らない。`, pushed: (what) => `まだいっぱい！${what}の分だけあふれた。`,

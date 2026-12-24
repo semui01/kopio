@@ -103,7 +103,7 @@ export default {
     placed: { cup: '经典的花杯。现在放点东西进去。', mug: '玻璃杯，里面看得清清楚楚。现在放点东西进去。', tall: '高玻璃杯，是做冰饮的。现在放点东西进去。', bag: 'Ta pau 就是打包。装好了，拉绳子绑起来。' },
     spoons: ['', '一勺。现在是 siew dai（少甜）。', '两勺。这就是正常甜。', '三勺。Gah dai，加甜。这么爱甜啊？', '四勺！连蚂蚁都来排队了。'],
     milo: ['', '一勺美禄。', '两勺美禄。现在要加热水。', '三勺。Gau：浓。', '整罐倒进去也可以啦。'],
-    word: (en, gloss) => `${en}：${gloss}`, mixed: '搅匀了。叮，叮，叮。', tied: '绑好了。挂在手指上就可以走。', normalNow: '现在是正常浓度，不用特别说。', oDrops: '加了炼奶，就不叫 O 了。',
+    word: (en, w) => `${en}：${w.gloss}`, mixed: '搅匀了。叮，叮，叮。', tied: '绑好了。挂在手指上就可以走。', normalNow: '现在是正常浓度，不用特别说。', oDrops: '加了炼奶，就不叫 O 了。',
     isTied: '已经绑好了，放不进去了。', drinkFirst: '先装饮料。', permit: '再高就要申请建筑准证了。', pullLater: '先做好饮料，再来拉。',
     stopFull: '停！满了。', stop: '停停停！够了。', spilled: '哎哟，洒出来了。毛巾在架子上。',
     full: '已经满了！溢出来了。', stillFull: '哎哟，还是满的！用毛巾擦吧。', noRoom: (what, again) => `${again ? '还是满的' : '已经满了'}！${what}放不下。`, pushed: (what) => `还是满的！${what}把饮料挤出来了。`,

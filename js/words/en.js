@@ -111,7 +111,7 @@ export default {
     placed: { cup: 'The classic flower cup. Now put something in.', mug: 'Glass mug, so you can see everything. Now put something in.', tall: 'Tall glass: that one is for ice. Now put something in.', bag: 'Ta pau means takeaway. Fill it, then pull the string to tie it.' },
     spoons: ['', 'One spoon. Siew dai (less sweet) so far.', 'Two spoons. That’s normal sweetness.', 'Three spoons. Gah dai, extra sweet. Sweet tooth ah?', 'Four spoons! Even the ants will queue.'],
     milo: ['', 'One spoon of Milo.', 'Two spoons of Milo. Now it needs hot water.', 'Three spoons. Gau: strong.', 'Whole tin also can.'],
-    word: (en, gloss) => `${en}: ${gloss}`, mixed: 'Nicely mixed. Ting, ting, ting.', tied: 'Tied. Hang it on your finger and go.', normalNow: 'Normal strength now. No need to say anything for that.', oDrops: 'Condensed milk is in, so the O drops off.',
+    word: (en, w) => `${en}: ${w.gloss}`, mixed: 'Nicely mixed. Ting, ting, ting.', tied: 'Tied. Hang it on your finger and go.', normalNow: 'Normal strength now. No need to say anything for that.', oDrops: 'Condensed milk is in, so the O drops off.',
     isTied: 'Tied up already. Nothing else can go in.', drinkFirst: 'Put a drink in first.', permit: 'Any higher and it needs a building permit.', pullLater: 'Make a drink first, then pull it.',
     stopFull: 'Stop! Full already.', stop: 'Stop, stop! Enough.', spilled: 'Aiyo, spilled. The towel is on the shelf.',
     full: 'Full already! It’s spilling over.', stillFull: 'Aiyo, still full! Use the towel.', noRoom: (what, again) => `${again ? 'Still full' : 'Full already'}! No room for ${what}.`, pushed: (what) => `Still full! The ${what} pushed some out.`,

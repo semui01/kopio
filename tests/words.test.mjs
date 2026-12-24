@@ -14,7 +14,7 @@ test('every pack has the same shape', () => {
   const walk = (a, b, at) => {
     if (typeof a !== 'object') { assert.equal(typeof b, typeof a, at); if (typeof a === 'string' && a) assert.ok(b, at + ' is empty'); return; }
     if (Array.isArray(a)) assert.equal(b.length, a.length, at); for (const k of Object.keys(a)) { if (k === 'more' && !b[k]) continue; assert.ok(b[k] !== undefined, `${at}.${k} is missing`); walk(a[k], b[k], `${at}.${k}`); }
-    for (const k of Object.keys(b)) assert.ok(k in a || k === 'read', `${at}.${k} is not in the English pack`);
+    for (const k of Object.keys(b)) assert.ok(k in a || k === 'read' || k === 'stop', `${at}.${k} is not in the English pack`);
   };
   for (const W of others) { walk(en, W, W.code); for (const k in en.words) assert.equal(!!W.words[k].more, !!en.words[k].more, `${W.code} ${k} tells the same stories`); }
   for (const k in ja.words) assert.match(ja.words[k].read, /^[ァ-ヶー・]+$/, `${k} has a reading`);
@@ -33,13 +33,20 @@ test('every clue and hint, for every order, in every language', () => {
   } }
 });
 
+test('lines corrected by a native speaker stay word for word', () => {
+  const note = (W, t) => W.say.word(L.TOKENS[t].en, W.words[t]), card = (W, t) => L.describe(L.parse(t).spec, W);
+  assert.equal(note(ja, 'gau'), '「ガウ」は福建語で「濃い」という意味。お湯は少なめ。');
+  assert.equal(note(ja, 'yymilo'), '「ユエンヤン・マイロ」。コーヒーと紅茶にミロまで入れちゃった。なかなか大胆だね。');
+  assert.equal(card(ja, 'yuan yang milo gau'), '練乳入りのコーヒーと紅茶にミロを加えた、濃厚な一杯。');
+});
+
 test('Uncle has a reply for every wrong tool, in every language', () => {
   for (const W of Object.values(PACKS)) for (const s of L.POPULAR) { const m = L.blankMix(); for (const st of L.stepsFor(s, W)) for (const t of TOOLS) { const r = L.slip(s, t, m, st, W); if (st.tools.includes(t)) assert.equal(r, null); else { assert.ok(typeof r === 'string' && r.length > 3 && !/undefined/.test(r), `${W.code} ${t}: ${r}`); if (W !== en) assert.deepEqual(leftover(r), [], r); } } }
 });
 
 test('nothing on the slip, the buttons or the sheets is left in English', () => {
-  const args = { noMilo: ['Kopi'], thatsKopi: ['Teh'], thatsTeh: ['Kopi'], waterAfter: ['kopi'], enoughMilk: [1], word: ['Kopi', '…'], noRoom: ['…', true], pushed: ['…'], yours: ['Kopi'], from: ['Mei', 'Kopi'], allGone: ['Mei'], itemHelp: ['…'], makeBack: ['Mei'], build: ['12,144'], unknown: ['…'], friendMade: ['Mei'], firstDone: ['1'], tally: ['1', '2'], message: ['Kopi', '…。', '…'], poster: ['Kopi'], madeBy: ['Mei'] };
-  for (const W of others) for (const part of ['say', 'ui', 'no', 'words']) { const walk = (v, k) => { if (typeof v === 'function') { walk(v(...(args[k] || [true])), k); if (k === 'makeBack' || k === 'madeBy' || k === 'from' || k === 'allGone' || k === 'friendMade') walk(v('', 'Kopi'), k); } else if (typeof v === 'object') for (const x in v) walk(v[x], x); else assert.deepEqual(leftover(v), [], `${W.code} ${part}.${k}: ${v}`); }; for (const k in W[part]) walk(W[part][k], k); }
+  const args = { noMilo: ['Kopi'], thatsKopi: ['Teh'], thatsTeh: ['Kopi'], waterAfter: ['kopi'], enoughMilk: [1], word: ['Kopi', { read: 'コピ', gloss: '…' }], noRoom: ['…', true], pushed: ['…'], yours: ['Kopi'], from: ['Mei', 'Kopi'], allGone: ['Mei'], itemHelp: ['…'], makeBack: ['Mei'], build: ['12,144'], unknown: ['…'], friendMade: ['Mei'], firstDone: ['1'], tally: ['1', '2'], message: ['Kopi', '…。', '…'], poster: ['Kopi'], madeBy: ['Mei'] };
+  for (const W of others) for (const part of ['say', 'ui', 'no', 'words']) { const walk = (v, k) => { if (typeof v === 'function') { walk(v(...(args[k] || [true])), k); if (k === 'makeBack' || k === 'madeBy' || k === 'from' || k === 'allGone' || k === 'friendMade') walk(v('', 'Kopi'), k); } else if (typeof v === 'object') for (const x in v) walk(v[x], x); else if (typeof v !== 'boolean') assert.deepEqual(leftover(v), [], `${W.code} ${part}.${k}: ${v}`); }; for (const k in W[part]) walk(W[part][k], k); }
 });
 
 test('orders typed in Chinese and Japanese are understood', () => {

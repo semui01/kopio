@@ -69,7 +69,7 @@ function chatter(m, what, before, after) {
   if (what === 'vessel') return; if (what === 'milo' && !after.length) { const k = Math.round(m.milo); if (k !== chatter.k) { chatter.k = k; if (k) say(W.say.milo[Math.min(4, k)]); } return; } const n = Math.round(m.cond + m.sugar), fresh = ['tarik', 'dino', 'peng', 'guyou', 'halia', 'c', 'neslo', 'tehmilo', 'yymilo', 'milo', 'dilo', 'gau', 'po', 'yuanyang', 'gahdai', 'siewdai', 'kosong', 'o', 'tapau', 'teh', 'kopi'].find((t) => after.includes(t) && !before.includes(t));
   if (what === 'cond' || what === 'sugar') { if (n && n !== chatter.n && Math.abs(m.cond + m.sugar - n) < 0.06) { chatter.n = n; say(W.say.spoons[Math.min(4, n)]); } return; }
   if (what === 'stir') { if (m.mixed >= 1 && chatter.st !== 1) { chatter.st = 1; say(W.say.mixed); } return; } if (what === 'tie') { say(W.say.tied); return; } if (what === 'pull') return;
-  if (fresh) { say(W.say.word(L.TOKENS[fresh].en, W.words[fresh].gloss)); return; }
+  if (fresh) { say(W.say.word(L.TOKENS[fresh].en, W.words[fresh])); return; }
   const lost = before.find((t) => ['gau', 'dilo'].includes(t) && !after.includes(t)); if (lost && !after.some((t) => ['gau', 'dilo', 'po'].includes(t))) say(W.say.normalNow);
   else if (before.includes('o') && !after.includes('o') && !after.includes('c')) say(W.say.oDrops);
 }
@@ -169,7 +169,7 @@ function serve() {
 }
 /** Everything back on the shelf, sign off, ready for the next cup. */
 function clearCounter() { wasOrder = mode === 'order'; mode = 'diy'; order = null; serving = false; modeButtons(); fresh(); say(W.say.served); }
-const number = (n) => n.toLocaleString(W.locale), story = (t) => `${W.words[t].read ? `「${W.words[t].read}」` : ''}${W.words[t].gloss}${W.second ? ' ' : ''}${W.words[t].more || ''}`.trim();
+const number = (n) => n.toLocaleString(W.locale), story = (t) => `${W.words[t].read ? W.say.word('', W.words[t]) : W.words[t].gloss}${W.second ? ' ' : ''}${W.words[t].more || ''}`.trim();
 async function openCard({ spec: s, mix, live = null, sides = [], order: o = null, friend = null }) {
   sound.hush();
   served = { spec: s, mix, live, sides, by: friend === null ? store.get('by', '') : friend }; const mine = friend === null, name = L.nameText(s); $('card-mine').hidden = !mine; $('card-theirs').hidden = mine; $('taste').hidden = !mine; $('card-h').textContent = name; $('card-what').textContent = L.describe(s, W); $('by').value = served.by;
