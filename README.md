@@ -39,7 +39,9 @@ npm test                 # naming rules, clues and links, over every possible or
 # in a real browser (these need Playwright)
 node tests/e2e.mjs       # plays whole orders, one clue at a time
 node tests/language.mjs  # all three languages on six shapes of screen: nothing left in English, nothing cut off
-node tests/view.mjs      # both backgrounds on eight shapes of screen; nothing covers the words
+node tests/view.mjs      # both backgrounds on nine shapes of screen; nothing covers the words
+node tests/hands.mjs     # every hand movement with a mouse, on a phone and on a tablet
+node tests/stream.mjs    # watches every pour frame by frame: one unbroken line from the spout to the drink
 node tests/shelf.mjs     # picks up everything by hand; the plate, tin or rail that held it must stay where it was
 node tests/full.mjs      # keeps adding things to a full cup; it must say so every time
 node tests/friend.mjs    # drinks and eats what a friend sent, on a computer and a phone; checks the counter is clear after serving

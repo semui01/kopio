@@ -128,7 +128,7 @@ export class Stage {
     this.fluid = new Fluid(); this.skin = new Skin(); this.painter = new Painter(); this.brewed = false; this.reset();
   }
   reset() {
-    Object.assign(this, { mix: blankMix(), cup: null, level: 0, froth: 0, cubes: [], floats: [], oil: [], parcels: [], bits: [], spills: [], bubbles: [], steam: [], tool: null, homing: [], script: null, tie: 0, pull: null, carry: null, ripple: 0, blend: 0, held: 0, sides: [], still: 0, pulls: 0, dirty: true, served: false, table: null, sip: null, chew: null, leaving: null, stain: 0, flood: -9, floodSaid: -9, floodOf: '', added: '' });
+    Object.assign(this, { mix: blankMix(), cup: null, level: 0, froth: 0, cubes: [], floats: [], oil: [], parcels: [], bits: [], spills: [], bubbles: [], steam: [], tool: null, homing: [], script: null, tie: 0, pull: null, carry: null, ripple: 0, blend: 0, held: 0, sides: [], still: 0, pulls: 0, dirty: true, served: false, table: null, sip: null, chew: null, leaving: null, stain: 0, flood: -9, floodSaid: -9, floodOf: '', added: '', mark: null });
     this.sound?.hush();
     this.fluid.reset(); this.skin.reset(); this.painter.bodyDone = 0; this.painter.topDone = false;
   }
@@ -287,7 +287,7 @@ export class Stage {
     if (t.stop || !go) want = jug ? 6 : 0; t.th += (want - t.th) * near(want > d.start ? 5.2 : t.over ? 11 : 20, dt); const flow = clamp((t.th - d.start) / (d.pour - d.start)) ** 1.15; let fx = 0;
     if (go && m) { const h = Math.max(1, (this.surfY() - t.P.y) / S), T = (-d.vy + Math.sqrt(d.vy * d.vy + 2 * G * h)) / G; fx = m.x + d.vx * T * S * 0.96 - x; } t.ax += ((go ? clamp(fx, -m.r * 2.4, m.r * 2.4) * 0.9 : 0) - t.ax) * near(go ? 7 : 5, dt);
     if (flow > 0.02 && (!jug || this.held > 0)) {
-      if (!t.flowing) { t.flowing = true; t.seg = Math.random(); } const n = 3; for (let i = 1; i <= n; i++) { const a = i / n, p = t.P0 || t.P; let dv = (flow * d.rate * dt) / n; if (jug) { dv = Math.min(dv * 1.2, this.held); this.held -= dv; } this.parcels.push({ x: lerp(p.x, t.P.x, a), y: lerp(p.y, t.P.y, a), vx: -d.vx * S * (0.55 + 0.45 * flow) * (1 + 0.035 * Math.sin(this.time * 17) + 0.025 * Math.sin(this.time * 29)), vy: d.vy * S, w: d.width * Math.sqrt(flow), key: d.key, id: t.id, dv, seg: t.seg, in: m ? 0 : -1, y0: t.P.y, g: 1 }); }
+      if (!t.flowing) { t.flowing = true; t.seg = Math.random(); } const n = 3; for (let i = 1; i <= n; i++) { const a = i / n, p = t.P0 || t.P; let dv = (flow * d.rate * dt) / n; if (jug) { dv = Math.min(dv * 1.2, this.held); this.held -= dv; } const vx = -d.vx * S * (0.55 + 0.45 * flow) * (1 + 0.035 * Math.sin(this.time * 17) + 0.025 * Math.sin(this.time * 29)), late = (1 - a) * dt; this.parcels.push({ x: lerp(p.x, t.P.x, a) + vx * late, y: lerp(p.y, t.P.y, a) + (d.vy + G * late / 2) * S * late, vx, vy: (d.vy + G * late) * S, w: d.width * Math.sqrt(flow), key: d.key, id: t.id, dv, seg: t.seg, in: m ? 0 : -1, y0: t.P.y, g: 1 }); }
       const cap = this.hooks.limit(t.id, !!this.script); if (cap && !jug) { const air = this.parcels.reduce((s, p) => s + (p.key === d.key && p.in >= 0 ? p.dv : 0), 0), v = cap.key === 'total' ? volume(this.mix) : this.mix[cap.key]; if (v + air >= cap.max) { t.stop = true; if (!this.script) this.hooks.enough(t.id); } }
     } else if (t.flowing) { t.flowing = false; for (let i = 0; i < 2; i++) this.bits.push({ type: 'drip', x: t.P.x, y: t.P.y, vx: -6 * S, vy: i * 30 * S, in: 0, col: css(d.key === 'back' ? averageTint(this.mix) : STREAM[d.key], d.key === 'water' ? 0.6 : 1), r: 0.12 }); }
     if (jug && t.pouring && this.held <= 0.005) { this.held = 0; t.pouring = false; if (t.high > 6) { this.mix.pulls++; this.touchMix('pull'); } this.hooks.pulled(this.mix.pulls, t.high > 6); t.high = 0; }
@@ -329,6 +329,7 @@ export class Stage {
   }
   hue(p) { return p.key === 'back' ? css(averageTint(this.mix)) : p.key === 'water' ? 'rgba(214,232,232,.75)' : css(STREAM[p.key]); }
   land(p, m, V) {
+    { const past = (p.y - this.surfY()) / Math.max(p.vy, 1); this.mark = { ...p, x: p.x - p.vx * past, y: this.surfY(), in: 1, t: this.time }; }
     const S = this.S, nx = clamp((p.x - m.x) / (V.r(Math.max(this.level, V.z0 + 0.3)) * S), -0.9, 0.9), z01 = clamp((this.level - V.z0) / (V.brim - V.z0)), h = (p.y - p.y0) / S, sp = Math.min(1, h / 16), x01 = 0.5 + nx * 0.46;
     if (p.key === 'condensed') { this.added = 'condensed'; this.mix.cond = Math.min(9, this.mix.cond + p.dv); if (volume(this.mix) - this.mix.cond * COND_VOL > 0.02) { this.fluid.splat(x01, Math.max(0.02, z01 - 0.05), 0.045, 0, -16, 0, 0.5); this.skin.splat(nx, 0, 0.10, 0, 0, 0.22); } this.ripple = Math.max(this.ripple, 0.15); if (rnd() < dt60(4)) this.sound?.plop(0.12); this.mix.mixed = Math.min(this.mix.mixed, 0.4); this.touchMix('cond'); return; }
     if (p.key === 'back') { this.fluid.splat(x01, z01 - 0.03, 0.08, rnd(-14, 14), -30 * (0.4 + sp)); this.skin.burst(nx, 0, 0.18, 0.7 + sp, 0, 0.05 + 0.10 * sp); this.froth = Math.min(1, this.froth + p.dv * (0.10 + 0.42 * sp)); this.blend = 1; this.mix.mixed = Math.min(1, this.mix.mixed + p.dv * 0.6); this.ripple = 1; this.still = 0; this.foam(nx, 0.6); return; }
@@ -402,7 +403,7 @@ export class Stage {
     const t = this.tool; if (t && !['wipe'].includes(t.d.kind)) { const h = clamp((this.baseY - t.P.y) / (S * 26)), cx = t.P.x + ({ pour: 9, jug: 6, dose: 5, scoop: 4 }[t.d.kind] || 0) * S; if (Math.abs(t.P.x - this.cx) < this.range + 22 * S && t.P.y < this.baseY + 3 * S) { c.globalAlpha = 0.42 * (1 - h * 0.62) * ease(t.k); const rw = (7 + h * 7) * S, rh = (2.6 + h * 2.6) * S; c.drawImage(dusk(), cx - rw, this.baseY + 1.2 * S - rh, rw * 2, rh * 2); c.globalAlpha = 1; } }
     if (!this.table) for (const s of this.sides) { const y = s.y - s.drop * S; A.draw(c, 'sh_plate', s.x, s.y, S * 0.86, { alpha: 0.7 }); A.draw(c, s.id, s.x, y, S * 0.86); }
     if (this.brew) this.drawBrew(c);
-    if (this.cup) { const y = this.cupY(), inFlow = this.parcels.some((p) => p.in === 1) || this.bits.some((b) => b.in === 1) || t?.dip; drawVessel(c, A, this.cup.x, y, S, this.view(), { inside: inFlow ? (g) => { this.drawStream(g, true); this.drawBits(g, true); if (t?.dip) this.drawDipped(g, t); } : null }); if (this.tie > 0 && this.tie < 0.95 && this.pull) this.drawPull(c); if (t?.taking) this.drawTake(c, t); }
+    if (this.cup) { const y = this.cupY(), inFlow = this.parcels.some((p) => p.in >= 0) || this.bits.some((b) => b.in === 1) || t?.dip; drawVessel(c, A, this.cup.x, y, S, this.view(), { inside: inFlow ? (g) => { this.drawStream(g, true); this.drawBits(g, true); if (t?.dip) this.drawDipped(g, t); } : null }); if (this.tie > 0 && this.tie < 0.95 && this.pull) this.drawPull(c); if (t?.taking) this.drawTake(c, t); }
     if (this.table) for (const s of this.sides) { A.draw(c, 'sh_plate', s.x, s.y, s.s, { alpha: 0.75 }); const n = s.n ? s.id + s.n : s.id; A.draw(c, A.has(n) ? n : s.id, s.x + Math.sin(this.time * 60) * s.nudge * 0.12 * s.s, s.y - s.nudge * 0.25 * s.s, s.s); }
     this.drawStream(c, false); this.drawBits(c, false); this.drawSteam(c);
     for (const h of this.homing) if (!h.silent) this.drawTool(c, h.id, h.P, h.th, h.s, h.load, h.cubes, 0); if (t) { if (t.dip) this.drawDipped(c, t, true); else this.drawTool(c, t.id, t.P, t.th, lerp(t.s0, S, ease(t.k)), t.load, t.cubes, t.sway); }
@@ -420,19 +421,25 @@ export class Stage {
   drawDipped(c, t, outside = false) { const S = this.S, m = this.mouth(); c.save(); c.beginPath(); if (outside) { c.rect(0, 0, this.W, m.y); c.rect(m.x + m.r * 0.6, m.y, S * 20, m.r * 0.35); } else c.rect(t.P.x - 30 * S, t.P.y - 40 * S, 60 * S, 40 * S); c.clip(); const a = (t.th * Math.PI) / 180, deep = 1.5; A_tilt(this.art, c, t.P.x - Math.cos(a) * deep * S, t.P.y + Math.sin(a) * deep * CE * S, S, t.th); c.restore(); }
   drawPull(c) { const S = this.S, m = this.mouth(), y = Math.min(m.y, this.ptr.y), k = this.tie; c.strokeStyle = '#d3263a'; c.lineWidth = 0.24 * S; c.lineJoin = 'round'; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(m.x + s * lerp(3.9, 0.7, k) * S, lerp(m.y + 0.6 * S, m.y + 1.2 * S, k)); c.quadraticCurveTo(m.x + s * 2.2 * S, lerp(m.y, y, 0.5), m.x, y); } c.stroke(); }
   drawTake(c, t) { const S = this.S, m = this.mouth(), col = css(averageTint(this.mix)); c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = 0.95 * S; const x0 = m.x + m.r * 0.72, y0 = m.y + 0.1 * S, x1 = t.P.x + 3.4 * S, y1 = t.P.y + 0.6 * S; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 2.6 * S, x1, y1); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.16 * S; c.stroke(); }
+  /** Every unbroken pour, as points from the drink up to the spout. Fast coffee crosses centimetres between two frames, so the two ends are added: where it last met
+      the drink, and the spout it is leaving. */
+  flows() {
+    const S = this.S, k = this.mark, t = this.tool, out = []; let run = null, q = null;
+    for (const p of this.parcels) { if (!q || q.seg !== p.seg || q.key !== p.key || Math.abs(q.y - p.y) > 9 * S) { run = k && p.in >= 0 && p.seg === k.seg && p.key === k.key && this.time - k.t < 0.07 ? [k] : []; out.push(run); } run.push(p); q = p; }
+    if (q && t?.flowing && t.seg === q.seg) run.push({ ...q, x: t.P.x, y: t.P.y, vy: q.vy * 0.8 }); return out;
+  }
+  /** The stream inside the cup, or the stream outside it. Each time the whole line is drawn, cut off at the rim on an exact row of pixels, so the two halves meet without a gap or a knot. */
   drawStream(c, inside) {
-    const S = this.S, m = this.cup && this.mouth(), P = this.parcels; if (P.length < 2) return; const looks = { kopi: ['rgba(92,38,14,.96)', 'rgba(33,13,5,.98)', 0.34], teh: ['rgba(206,96,30,.92)', 'rgba(150,56,14,.95)', 0.45], water: ['rgba(236,248,248,.62)', 'rgba(176,206,206,.42)', 0.9], evap: ['#f7ecd6', '#fffaf0', 0.5], condensed: ['#f1dcab', '#f8e8c0', 0.6], back: null };
-    const tone = averageTint(this.mix), back = [css([tone[0] * 1.12, tone[1] * 1.12, tone[2] * 1.15]), css(tone), 0.4];
-    const wide = (p) => Math.max(0.1, p.w * ((28 * S) / Math.max(28 * S, Math.hypot(p.vx, p.vy))) ** 0.34) * S; let run = [];
-    const flush = () => {
-      if (run.length > 1) {
-        for (let k = 0; k < 2; k++) { const o = run.map((p) => [p.x, p.y]); for (let i = 1; i < run.length - 1; i++) run[i] = { ...run[i], x: (o[i - 1][0] + 2 * o[i][0] + o[i + 1][0]) / 4, y: (o[i - 1][1] + 2 * o[i][1] + o[i + 1][1]) / 4 }; }
-        const L = looks[run[0].key] || back, n = run.length, side = run.map((p, i) => { const q = run[Math.max(0, i - 1)], r = run[Math.min(n - 1, i + 1)], dx = r.x - q.x, dy = r.y - q.y, l = Math.hypot(dx, dy) || 1; return { x: p.x, y: p.y, nx: -dy / l, ny: dx / l, w: (wide(q) + 2 * wide(p) + wide(r)) / 4 }; });
-        const ribbon = (k, off = 0) => { c.beginPath(); side.forEach((p, i) => { const x = p.x + p.nx * p.w * (off + k / 2), y = p.y + p.ny * p.w * (off + k / 2); i ? c.lineTo(x, y) : c.moveTo(x, y); }); for (let i = n - 1; i >= 0; i--) { const p = side[i]; c.lineTo(p.x + p.nx * p.w * (off - k / 2), p.y + p.ny * p.w * (off - k / 2)); } c.closePath(); c.fill(); };
-        c.fillStyle = L[0]; ribbon(1); c.fillStyle = L[1]; ribbon(0.6, 0.04); c.fillStyle = `rgba(255,255,255,${L[2]})`; ribbon(0.13, side[0].nx > 0 ? -0.22 : 0.22); c.fillStyle = L[0]; const e = side[0], f = side[n - 1]; for (const q of [e, f]) { c.beginPath(); c.arc(q.x, q.y, q.w / 2, 0, TAU); c.fill(); }
-      } run = [];
+    if (!this.parcels.length) return; const S = this.S, m = this.cup && this.mouth(), cut = m ? Math.round(m.y * this.dpr) / this.dpr : 0, looks = { kopi: ['rgba(92,38,14,.96)', 'rgba(33,13,5,.98)', 0.34], teh: ['rgba(206,96,30,.92)', 'rgba(150,56,14,.95)', 0.45], water: ['rgba(236,248,248,.62)', 'rgba(176,206,206,.42)', 0.9], evap: ['#f7ecd6', '#fffaf0', 0.5], condensed: ['#f1dcab', '#f8e8c0', 0.6], back: null };
+    const tone = averageTint(this.mix), back = [css([tone[0] * 1.12, tone[1] * 1.12, tone[2] * 1.15]), css(tone), 0.4], wide = (p) => Math.max(0.1, p.w * ((28 * S) / Math.max(28 * S, Math.hypot(p.vx, p.vy))) ** 0.34) * S;
+    const draw = (run) => {
+      if (run.length < 2) return; for (let k = 0; k < 2; k++) { const o = run.map((p) => [p.x, p.y]); for (let i = 1; i < run.length - 1; i++) run[i] = { ...run[i], x: (o[i - 1][0] + 2 * o[i][0] + o[i + 1][0]) / 4, y: (o[i - 1][1] + 2 * o[i][1] + o[i + 1][1]) / 4 }; }
+      const L = looks[run[0].key] || back, n = run.length, side = run.map((p, i) => { const q = run[Math.max(0, i - 1)], r = run[Math.min(n - 1, i + 1)], dx = r.x - q.x, dy = r.y - q.y, l = Math.hypot(dx, dy) || 1; return { x: p.x, y: p.y, nx: -dy / l, ny: dx / l, w: (wide(q) + 2 * wide(p) + wide(r)) / 4 }; });
+      const ribbon = (k, off = 0) => { c.beginPath(); side.forEach((p, i) => { const x = p.x + p.nx * p.w * (off + k / 2), y = p.y + p.ny * p.w * (off + k / 2); i ? c.lineTo(x, y) : c.moveTo(x, y); }); for (let i = n - 1; i >= 0; i--) { const p = side[i]; c.lineTo(p.x + p.nx * p.w * (off - k / 2), p.y + p.ny * p.w * (off - k / 2)); } c.closePath(); c.fill(); };
+      c.fillStyle = L[0]; ribbon(1); c.fillStyle = L[1]; ribbon(0.6, 0.04); c.fillStyle = `rgba(255,255,255,${L[2]})`; ribbon(0.13, side[0].nx > 0 ? -0.22 : 0.22); c.fillStyle = L[0]; for (const q of [side[0], side[n - 1]]) { c.beginPath(); c.arc(q.x, q.y, q.w / 2, 0, TAU); c.fill(); }
     };
-    for (let i = 0; i < P.length; i++) { const p = P[i], q = run[run.length - 1], hid = inside ? p.in !== 1 && !(p.in === 0 && m && p.y > m.y - m.r * 0.5) : p.in === 1 && p.y > (m?.y ?? 0) + 3; if (q && (q.seg !== p.seg || q.key !== p.key || Math.abs(q.y - p.y) > 9 * S)) flush(); if (hid) { flush(); continue; } run.push(p); } flush();
+    const pass = (part) => { const goes = part[0].in >= 0; if (inside && !goes) return; c.save(); if (goes && m) { c.beginPath(); if (inside) c.rect(0, cut, this.W, this.H); else c.rect(0, -this.H, this.W, this.H + cut); c.clip(); } draw(part); c.restore(); };
+    for (const run of this.flows()) { let part = [run[0]]; for (let i = 1; i < run.length; i++) { const q = run[i - 1], p = run[i]; part.push(p); if (q.in >= 0 !== p.in >= 0) { pass(part); part = [q, p]; } } pass(part); }   // a pour half in, half out of the cup is two pours
   }
   drawBits(c, inside) {
     const S = this.S, A = this.art; for (const b of this.bits) { if ((b.in === 1) !== inside) continue;

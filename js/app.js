@@ -235,7 +235,15 @@ function buildShelves() {
   $('rack').addEventListener('scroll', markTab, { passive: true }); labels(); markTab(); matchVariants();
 }
 /** Names on the shelves, in the language in use. */
-function labels() { for (const b of $('tabs').children) b.textContent = W.ui.tabs[b.dataset.g]; for (const g of $('rack').children) { g.setAttribute('aria-label', W.ui.tabs[g.dataset.g]); g.style.setProperty('--x', g.offsetLeft + 'px'); } for (const [id, i] of Object.entries(items)) { i.btn.querySelector('.tag').textContent = W.ui.items[id]; i.btn.setAttribute('aria-label', W.ui.itemHelp(W.ui.items[id])); } }
+function labels() { for (const b of $('tabs').children) b.textContent = W.ui.tabs[b.dataset.g]; for (const g of $('rack').children) { g.setAttribute('aria-label', W.ui.tabs[g.dataset.g]); g.style.setProperty('--x', g.offsetLeft + 'px'); } for (const [id, i] of Object.entries(items)) { i.btn.querySelector('.tag').textContent = W.ui.items[id]; i.btn.setAttribute('aria-label', W.ui.itemHelp(W.ui.items[id].replace(/\u200b/g, ''))); } tags(); }
+/** On a narrow shelf the name tags first get a little smaller, then break onto two lines, so they never run into each other. */
+function tags() {
+  for (const g of $('rack').children) {
+    const ids = [...g.children].map((b) => b.dataset.id); g.classList.remove('two'); g.style.removeProperty('--tag'); if (!wide.matches) continue;
+    const most = innerHeight <= 700 ? 13 : 14, room = g.clientWidth - 5 * ids.length, need = (f) => ids.reduce((s, id) => s + Math.max(items[id].a.offsetWidth, wide1(`500 ${f}px Rubik, ${W.face}`, W.ui.items[id].replace(/\u200b/g, '')) + 2 * (f - 5)), 0);
+    let f = most; while (f > 12 && need(f) > room) f -= 0.5; g.style.setProperty('--tag', f + 'px'); g.classList.toggle('two', need(f) > room);
+  }
+}
 /** What stays behind is drawn at the same scale and in the same spot as before, so nothing on the shelf moves when you take something. */
 function matchVariants() { for (const [id, i] of Object.entries(items)) if (i.b) { const m = art.meta['s_' + id], w = i.a.getBoundingClientRect().width; if (m && w) i.b.style.setProperty('--kk', w / (m.w / m.ppu) + 'px'); } }
 function toGroup(id) { const g = $('rack').querySelector(`[data-g=${id}]`); if (g && !wide.matches) $('rack').scrollTo({ left: g.offsetLeft - 4, behavior: calm ? 'auto' : 'smooth' }); }
@@ -261,7 +269,8 @@ $('again').onclick = () => { sound.wake(); sound.lift(); fresh(); }; $('hint').o
 // ------------------------------------------------------------------ the view: tiles, or the kopi shop beyond the counter
 const view = { open: store.get('open', false) }, HALL = 'assets/hall.webp';
 function setView(open) { view.open = open; $('stall').classList.toggle('open', open); edge(); switches(); }
-const edge = () => { document.querySelector('meta[name=theme-color]').content = view.open && !table ? '#12604c' : '#a5c9b6'; };   // the phone's own bar matches the top of the page
+/** The browser's own bar takes the colour of the top of the page. Most browsers read the tag; the newest Safari ignores it and looks at the background instead. */
+const edge = () => { const c = view.open && !table ? '#29705e' : ''; document.querySelector('meta[name=theme-color]').content = c || '#a5c9b6'; document.body.style.backgroundColor = $('stall').style.backgroundColor = c; };
 $('b-view').onclick = async () => {
   if (view.busy) return; view.busy = true; sound.wake(); const open = !view.open, s = $('stall').classList;
   if (open) { const i = new Image(); i.src = HALL; await Promise.race([i.decode().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]); setView(true); }   // the picture is only fetched when somebody wants it
@@ -304,7 +313,7 @@ function layout() {
     const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 0.6); room.up = flat ? 5.8 : n ? 9.8 : 5.6; room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), (r.height - (side ? 0 : signEnd() + slipFor(hello()))) / (tall + room.up))); if (!flat) room.cx = mid + 0.6 * room.close;
     stage.foodAt = (id, k) => { const S = stage.S, left = id === 'toast' ? -1 : 1; return flat ? { x: room.cx + left * 15.6 * S, y: r.bottom - (room.up - 1.6) * S, s: S * 0.98 } : { x: k > 1 ? mid + left * Math.min(r.width * 0.245, 7 * S) : mid, y: r.bottom - 3.7 * S, s: k > 1 ? Math.min(S * 0.78, r.width / 33) : S * 0.9 }; };
   } else { room.up = w ? 5.6 : 4.15; room.close = Math.max(10.5, Math.min(w ? 25 : 27, r.width / (w ? 23 : 24.5), (r.height - sign) / (w ? 19.5 : 19))); }
-  root.setProperty('--sw', r.width + 'px'); root.setProperty('--deep', table ? (flat ? 13 : table.food.length ? 15.6 : 11) : w ? 12.6 : 9.4); scaleTo(ease()); if (!table) { matchVariants(); markTab(); }
+  root.setProperty('--sw', r.width + 'px'); root.setProperty('--deep', table ? (flat ? 13 : table.food.length ? 15.6 : 11) : w ? 12.6 : 9.4); scaleTo(ease()); if (!table) { if (items.cup) tags(); matchVariants(); markTab(); }
 }
 /** The scale things should be at now. On phones and small laptops the view eases back a little while something tall is out, so it never covers the words. */
 function ease() { const q = room, tall = !table && /^(tall|bag)$/.test(stage.cup?.type || stage.tool?.id || ''); return tall ? Math.max(9.4, Math.min(q.close, (q.r.height - Math.max(q.two, q.side ? 0 : signEnd()) - q.slip) / (TALL + q.up))) : q.close; }

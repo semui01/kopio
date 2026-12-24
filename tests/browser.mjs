@@ -15,11 +15,11 @@ export async function serve() {
   await new Promise((r) => server.once('listening', r)); return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
 }
 export const launch = (o) => pw.chromium.launch(o);
-/** A page on a computer (mouse) or a phone (finger). down, move and up use whichever it has. before(page) runs ahead of loading. */
+/** A page on a computer (mouse), a phone (finger) or a tablet held sideways (finger). down, move and up use whichever it has. before(page) runs ahead of loading. */
 export async function visit(browser, url, kind = 'computer', before = null) {
-  const phone = kind === 'phone', c = await browser.newContext(phone ? { ...pw.devices['iPhone 13'], defaultBrowserType: undefined } : { viewport: { width: 1440, height: 900 } }), p = await c.newPage(), errors = [];
+  const finger = kind !== 'computer', c = await browser.newContext(kind === 'phone' ? { ...pw.devices['iPhone 13'], defaultBrowserType: undefined } : kind === 'tablet' ? { viewport: { width: 1194, height: 700 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } }), p = await c.newPage(), errors = [];
   p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text())); await before?.(p); await p.goto(url); await p.waitForFunction(() => window.kopio?.ready, null, { timeout: 30000 }); await p.waitForTimeout(300);
-  const cdp = phone ? await c.newCDPSession(p) : null, touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }); let at = { x: 0, y: 0 };
+  const cdp = finger ? await c.newCDPSession(p) : null, touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }); let at = { x: 0, y: 0 };
   return { p, errors, kind, close: () => c.close(),
     async down(x, y) { at = { x, y }; if (cdp) await touch('touchStart', [{ x, y, id: 1 }]); else { await p.mouse.move(x, y); await p.mouse.down(); } },
     async move(x, y, steps = 12) { const a = at; for (let i = 1; i <= steps; i++) { const q = { x: a.x + ((x - a.x) * i) / steps, y: a.y + ((y - a.y) * i) / steps }; if (cdp) await touch('touchMove', [{ ...q, id: 1 }]); else await p.mouse.move(q.x, q.y); await p.waitForTimeout(12); } at = { x, y }; },
