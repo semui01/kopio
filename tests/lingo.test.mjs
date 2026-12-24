@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../js/lingo.js';
+import EN from '../js/words/en.js';
 
 const say = (t) => L.nameText(L.parse(t).spec);
 
@@ -106,7 +107,7 @@ test('sign rows come out even', () => {
 });
 
 test('every word has English, and clues never assume you know the lingo', () => {
-  for (const [k, t] of Object.entries(L.TOKENS)) { assert.ok(t.mean && /^[a-zA-Z, ]+$/.test(t.mean), k); assert.ok(t.gloss.endsWith('.'), k); }
+  for (const [k, t] of Object.entries(EN.words)) { assert.ok(t.mean && /^[a-zA-Z, ]+$/.test(t.mean), k); assert.ok(t.gloss.endsWith('.'), k); }
   const teach = { peng: /iced|ice /i, tapau: /takeaway/i, siewdai: /less sweet/i, gahdai: /extra sweet/i, kosong: /no sugar/i, gau: /strong/i, po: /weak/i, dilo: /no water/i, tarik: /pulled/i };
   for (const s of L.allSpecs()) { const all = L.stepsFor(s).map((x) => x.clue).join(' '); for (const k in teach) { const said = L.tokensOf(s).includes(k); if (said) assert.match(all, teach[k], `${L.nameText(s)} explains ${k}`); } if (s.milk === 'o') assert.match(all, /no milk/i, L.nameText(s)); }
 });

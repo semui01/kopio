@@ -1,29 +1,31 @@
 // The kopitiam language: what is in the cup <-> what you call it. No DOM in here, so it can be tested on its own.
 // Word order follows the counter: drink, milk, extras, sweetness, strength, ice, takeaway.
 
-/** en: the word on the sign. mean: what it means, in as few English words as possible. gloss: one short sentence. more: the story, told only on the card. */
+import EN from './words/en.js';
+
+/** What you call out at the counter, the same in every language, and the Chinese that hangs next to it on a real sign. What the words mean is in js/words. */
 export const TOKENS = {
-  kopi:     { en: 'Kopi',      mean: 'coffee',           zh: '咖啡', gloss: 'Coffee, with sweet condensed milk unless you say otherwise.' },
-  teh:      { en: 'Teh',       mean: 'tea',              zh: '茶',   gloss: 'Tea, with sweet condensed milk unless you say otherwise.' },
-  yuanyang: { en: 'Yuan Yang', mean: 'coffee and tea',   zh: '鸳鸯', gloss: 'Coffee and tea in one cup.', more: 'Named after mandarin ducks, an odd-looking pair.' },
-  milo:     { en: 'Milo',      mean: 'chocolate malt',   zh: '美禄', gloss: 'Chocolate malt drink.', more: 'Old-timers call it Tak Giu, “kick ball”, after the footballer on the tin.' },
-  neslo:    { en: 'Neslo',     mean: 'coffee and Milo',  zh: '咖啡美禄', gloss: 'Coffee and Milo in one cup.', more: 'Half Nescafé, half Milo, hence the name.' },
-  tehmilo:  { en: 'Teh Milo',  mean: 'tea and Milo',     zh: '茶美禄', gloss: 'Tea and Milo in one cup.' },
-  yymilo:   { en: 'Yuan Yang Milo', mean: 'coffee, tea and Milo', zh: '鸳鸯美禄', gloss: 'Coffee, tea and Milo, all in one cup. Brave.' },
-  o:        { en: 'O',         mean: 'no milk',          zh: '乌',   gloss: 'Black, from Hokkien. No milk.' },
-  c:        { en: 'C',         mean: 'evaporated milk',  zh: '淡奶', gloss: 'Evaporated milk, the thin one that pours.', more: 'Many say the C is for Carnation, the old tin brand.' },
-  dino:     { en: 'Dinosaur',  mean: 'iced, powder on top', zh: '恐龙', gloss: 'Iced, with a hill of dry Milo powder on top.' },
-  halia:    { en: 'Halia',     mean: 'ginger',           zh: '姜',   gloss: 'Ginger, from Malay.' },
-  guyou:    { en: 'Gu You',    mean: 'butter',           zh: '牛油', gloss: 'Butter, from Hokkien. An old-timer’s order.' },
-  tarik:    { en: 'Tarik',     mean: 'pulled, frothy',   zh: '拉',   gloss: 'Pulled, from Malay. Poured from high up until it froths.' },
-  kosong:   { en: 'Kosong',    mean: 'no sugar',         zh: '无糖', gloss: 'Zero, from Malay. No sugar.' },
-  siewdai:  { en: 'Siew Dai',  mean: 'less sweet',       zh: '少甜', gloss: 'Less sweet.' },
-  gahdai:   { en: 'Gah Dai',   mean: 'extra sweet',      zh: '加甜', gloss: 'Sweeter.' },
-  po:       { en: 'Po',        mean: 'weak',             zh: '薄',   gloss: 'Thin, from Hokkien. More water.' },
-  gau:      { en: 'Gau',       mean: 'strong',           zh: '厚',   gloss: 'Thick, from Hokkien. Less water.' },
-  dilo:     { en: 'Di Lo',     mean: 'no water added',   zh: '直落', gloss: 'Straight down from the pot, from Hokkien. No water at all.' },
-  peng:     { en: 'Peng',      mean: 'iced',             zh: '冰',   gloss: 'With ice, from Hokkien.' },
-  tapau:    { en: 'Ta Pau',    mean: 'takeaway',         zh: '打包', gloss: 'To take away.' },
+  kopi: { en: 'Kopi', zh: '咖啡' },
+  teh: { en: 'Teh', zh: '茶' },
+  yuanyang: { en: 'Yuan Yang', zh: '鸳鸯' },
+  milo: { en: 'Milo', zh: '美禄' },
+  neslo: { en: 'Neslo', zh: '咖啡美禄' },
+  tehmilo: { en: 'Teh Milo', zh: '茶美禄' },
+  yymilo: { en: 'Yuan Yang Milo', zh: '鸳鸯美禄' },
+  o: { en: 'O', zh: '乌' },
+  c: { en: 'C', zh: '淡奶' },
+  dino: { en: 'Dinosaur', zh: '恐龙' },
+  halia: { en: 'Halia', zh: '姜' },
+  guyou: { en: 'Gu You', zh: '牛油' },
+  tarik: { en: 'Tarik', zh: '拉' },
+  kosong: { en: 'Kosong', zh: '无糖' },
+  siewdai: { en: 'Siew Dai', zh: '少甜' },
+  gahdai: { en: 'Gah Dai', zh: '加甜' },
+  po: { en: 'Po', zh: '薄' },
+  gau: { en: 'Gau', zh: '厚' },
+  dilo: { en: 'Di Lo', zh: '直落' },
+  peng: { en: 'Peng', zh: '冰' },
+  tapau: { en: 'Ta Pau', zh: '打包' },
 };
 
 export const BASES = ['kopi', 'teh', 'yuanyang', 'milo', 'neslo', 'tehmilo', 'yymilo'];
@@ -73,19 +75,8 @@ export function* allSpecs() {
 let counted = 0;
 export const nameCount = () => { if (!counted) for (const _ of allSpecs()) counted++; return counted; };
 
-/** Plain-English version of an order. */
-export function describe(spec) {
-  const s = tidy(spec), a = [];
-  a.push({ kopi: 'Coffee', teh: 'Tea', yuanyang: 'Coffee and tea', milo: 'Chocolate malt', neslo: 'Coffee and chocolate malt', tehmilo: 'Tea and chocolate malt', yymilo: 'Coffee, tea and chocolate malt' }[s.base] + { milk: ' with condensed milk', o: ', no milk', c: ' with evaporated milk' }[s.milk]);
-  if (s.milk !== 'milk' || s.sweet !== 'normal') a.push({ kosong: 'no sugar', siewdai: 'less sweet', normal: 'with sugar', gahdai: 'extra sweet' }[s.sweet]);
-  if (s.halia) a.push('with ginger');
-  if (s.guyou) a.push('with butter');
-  if (s.body !== 'normal') a.push({ po: 'weak', gau: 'strong', dilo: 'undiluted' }[s.body]);
-  if (s.tarik) a.push('pulled till frothy');
-  if (s.dino) a.push('iced, with extra powder on top'); else if (s.peng) a.push('iced');
-  if (s.tapau) a.push('to take away');
-  return a.join(', ') + '.';
-}
+/** The order in plain words. W: a word pack, English unless told otherwise. */
+export const describe = (spec, W = EN) => W.describe(tidy(spec));
 
 // ------------------------------------------------------------------ what is in the cup
 // Amounts: liquids are fractions of the cup's full line, condensed milk and sugar are spoons.
@@ -133,15 +124,21 @@ const WORDS = [
   ['tarik', /\b(tarik|pulled?)\b/], ['gau', /\b(gau|gao|kau|strong|thick)\b/], ['po', /\b(po|poh|pok|weak|thin)\b/], ['peng', /\b(peng|ping|bing|iced?)\b/],
   ['kopi', /\b(kopi|coffee|copi)\b/], ['teh', /\b(teh|tea|tae)\b/], ['o', /\b(o|oh|or|black)\b/], ['c', /\b(c|si|see|evap(orated)?( milk)?)\b/],
 ];
-/** Understands "kopi c kosong peng", "Kopi-O gao siu dai", "teh o ice"... in any order. */
+// The same orders said in Chinese or Japanese. Longer words first, so 淡奶 is not taken for 淡.
+const HEARD = [['拉茶|テ・?タリック|テタレ', 'teh tarik'], ['恐龙|恐竜|ダイナソー', 'dinosaur'], ['鸳鸯|鴛鴦|ユエンヤン', 'yuanyang'], ['ネスロ', 'neslo'], ['不加水|直落|お湯なし|ディロ', 'dilo'], ['淡奶|エバミルク|無糖練乳|シー', 'c'], ['不加奶|不要奶|乌|烏|黑|ブラック|ミルクなし|オー', 'o'],
+  ['无糖|無糖|不要糖|不加糖|砂糖なし|コソン', 'kosong'], ['少甜|少糖|甘さひかえめ|甘さ控えめ|シウダイ', 'siewdai'], ['加甜|多糖|甘さ多め|甘め|ガーダイ', 'gahdai'], ['牛油|黄油|バター|グーユー', 'guyou'], ['姜|薑|しょうが|ショウガ|ジンジャー|ハリア', 'halia'], ['拉|泡立て|タリック', 'tarik'],
+  ['打包|外带|お?持ち帰り|テイクアウト|タパオ', 'tapau'], ['薄め?|うすめ|淡|ポー', 'po'], ['濃いめ?|濃|浓|厚|ガウ', 'gau'], ['冰|冻|凍|氷|アイス|ペン', 'peng'], ['美禄|美祿|ミロ|マイロ', 'milo'], ['咖啡|珈琲|コーヒー|コピ', 'kopi'], ['紅茶|红茶|奶茶|茶|テ', 'teh']].map(([a, b]) => [new RegExp(a, 'g'), ` ${b} `]);
+const POLITE = /一杯|安哥|阿姨|我要|给我|请|谢谢|炼奶|練乳|热|熱|ホット|砂糖|ミルク|ください|お願いします|ひとつ|入り|つき|[来要加的和奶糖をとのでもう]/g;
+/** Understands "kopi c kosong peng", "Kopi-O gao siu dai", "teh o ice", "咖啡乌少甜冰", "アイスコーヒー、砂糖なし"... in any order. */
 export function parse(text) {
-  let s = ' ' + String(text || '').toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\b(kopi|teh)(o|c)\b/g, '$1 $2') + ' ';
+  let said = String(text || ''); for (const [re, word] of HEARD) said = said.replace(re, word); const strange = said.replace(POLITE, ' ').match(/[\u3040-\u30ff\u3400-\u9fff]+/g) || [];
+  let s = ' ' + said.toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\b(kopi|teh)(o|c)\b/g, '$1 $2') + ' ';
   const got = new Set();
   for (const [id, re] of WORDS) { const r = new RegExp(re.source, 'g'); if (r.test(s)) { got.add(id); s = s.replace(new RegExp(re.source, 'g'), ' '); } }
   const kopi = got.has('kopi') || got.has('neslo'), teh = got.has('teh'), milo = got.has('milo') || got.has('neslo') || got.has('dino');
   let base = got.has('yuanyang') || (kopi && teh) ? 'yuanyang' : teh ? 'teh' : kopi ? 'kopi' : milo ? 'milo' : null; if (milo && base && base !== 'milo') base = PLUS_MILO[base];
   const pick = (list, none) => list.find((k) => got.has(k)) || none;
-  const unknown = s.split(' ').filter((w) => w && !['a', 'one', 'the', 'and', 'with', 'please', 'lah', 'ah', 'hot', 'uncle', 'auntie', 'milk', 'sugar', 'want', 'i'].includes(w));
+  const unknown = s.split(' ').filter((w) => w && !['a', 'one', 'the', 'and', 'with', 'please', 'lah', 'ah', 'hot', 'uncle', 'auntie', 'milk', 'sugar', 'want', 'i'].includes(w)).concat(strange);
   if (!base) return { spec: null, unknown };
   return { spec: tidy({ base, milk: pick(['o', 'c'], 'milk'), sweet: pick(['kosong', 'siewdai', 'gahdai'], 'normal'), body: pick(['dilo', 'gau', 'po'], 'normal'),
     halia: got.has('halia'), guyou: got.has('guyou'), tarik: got.has('tarik'), dino: got.has('dino'), peng: got.has('peng'), tapau: got.has('tapau') }), unknown };
@@ -177,47 +174,26 @@ export function decodeLink(hash) {
 }
 
 // ------------------------------------------------------------------ an order, clue by clue
-/** Steps a stall would take. Each has a clue, a plainer hint, the tools that satisfy it and a test on the cup.
-    Every clue says what the word means, so nobody needs to know the lingo (or read Chinese) to play. */
-export function stepsFor(spec) {
-  const s = tidy(spec), n = SPOONS[s.sweet], mn = miloFor(s), out = [], condVol = s.milk === 'milk' ? n * COND_VOL : 0, base = condVol + mn * MILO_VOL;
-  const room = 1 - base - (s.milk === 'c' ? EVAP[1] : 0), malt = s.base === 'milo', drink = malt ? 'Milo' : { kopi: 'kopi', neslo: 'cup', teh: 'teh', tehmilo: 'cup' }[s.base] || 'cup';
-  const count = ['', 'One spoon', 'Two spoons', 'Three spoons'], spoons = count[n], add = (o) => out.push(o), [lo, aim, hi] = BREW[s.body].map((k) => k * room), pots = POTS[s.base];
+/** Steps a stall would take. Each has the tools that satisfy it, a test on the cup, and a clue and a plainer hint from the word pack W. */
+export function stepsFor(spec, W = EN) {
+  const s = tidy(spec), n = SPOONS[s.sweet], mn = miloFor(s), out = [], condVol = s.milk === 'milk' ? n * COND_VOL : 0, base = condVol + mn * MILO_VOL, room = 1 - base - (s.milk === 'c' ? EVAP[1] : 0), malt = s.base === 'milo', pots = POTS[s.base], [lo, aim, hi] = BREW[s.body].map((k) => k * room);
+  const add = (id, step, none = '') => { const q = { s, n, mn, malt, pots, none }; out.push({ id, ...step, clue: W.clue[id](q), hint: W.hint[id](q) }); }, none = s.sweet === 'kosong' ? s.milk : '';   // nothing to spoon in? then the first clue after the cup says why
+  const pour = (id, key, k, why) => add(id, { key, tools: [key], pour: true, lo: lo * k, aim: aim * k, hi: hi * k, done: (m) => m[key] >= lo * k }, why);
 
-  if (s.tapau) add({ id: 'vessel', tools: ['bag'], clue: 'Ta pau means takeaway. What holds a drink and hangs from one finger?', hint: 'The plastic bag with the red string.', done: (m) => m.vessel === 'bag' });
-  else if (s.peng) add({ id: 'vessel', tools: ['tall', 'mug'], clue: s.dino ? 'A Dinosaur is iced and very tall. Which glass?' : 'Peng means iced, and ice needs room. Which glass?', hint: 'The tall glass. The glass mug also can.', done: (m) => m.vessel === 'tall' || m.vessel === 'mug' });
-  else add({ id: 'vessel', tools: ['cup', 'mug'], clue: 'Not iced (peng), not takeaway (ta pau). So it’s hot. Which cup?', hint: 'The flower cup. The glass mug also can.', done: (m) => m.vessel === 'cup' || m.vessel === 'mug' });
-
-  if (s.milk === 'milk') add({ id: 'cond', tools: ['condensed'], n, hint: `Condensed milk, the red tin with the hornbill. ${spoons}.`, done: (m) => m.cond >= n - 0.3,
-    clue: { siewdai: 'Siew dai means less sweet. One spoon of the thick, sticky milk.', normal: 'No O, no C? Then it’s the thick, sweet, sticky milk. Two spoons.', gahdai: 'Gah dai means extra sweet. Three spoons of the thick, sticky milk.' }[s.sweet] });
-  else if (n > 0) add({ id: 'sugar', tools: ['sugar'], n, hint: `Sugar, the white bowl. ${spoons}.`, done: (m) => m.sugar >= n - 0.3,
-    clue: (s.milk === 'o' ? 'O means no milk. ' : 'C milk goes in last. ') + { siewdai: 'Siew dai: less sweet. One spoon of the white stuff.', normal: 'Sweetness first: two spoons of the white stuff.', gahdai: 'Gah dai: extra sweet. Three spoons of the white stuff.' }[s.sweet] });
-
-  if (s.halia) add({ id: 'halia', tools: ['ginger'], clue: 'Halia: it has a bite, and it grows underground.', hint: 'Ginger. Drop some slices in.', done: (m) => m.ginger > 0 });
-
-  // Nothing to spoon in? The next clue says why, and then has less room for the rest.
-  let skip = s.sweet === 'kosong' ? (s.milk === 'o' ? 'O: no milk. Kosong: no sugar. ' : 'Kosong means no sugar. ') : '';
-  const two = pots.length === 2, strong = (skip ? { po: 'Po: weak, ', gau: 'Gau: strong, ', dilo: 'Di lo: no water, ' } : { po: 'Po means weak: ', gau: 'Gau means strong: ', dilo: 'Di lo means no water: ' })[s.body] || '';
-  if (mn) { const intro = { neslo: 'Neslo is coffee and Milo in one cup. ', tehmilo: 'Tea and Milo in one cup. ', yymilo: 'Coffee, tea and Milo in one cup. ' }[s.base];
-    add({ id: 'milo', tools: ['milo'], n: mn, hint: `Milo, the green tin with the football cat. ${count[mn]}.`, done: (m) => m.milo >= mn - 0.3,
-      clue: malt ? (skip ? `${skip}Brown powder. ` : 'The brown powder every school kid loves. ') + (strong ? strong + count[mn].toLowerCase() : count[mn]) + '.' : skip ? `${skip}First, one spoon of the brown powder.` : `${intro}First, one spoon of brown powder.` }); skip = ''; }
-  const how = strong ? strong + { po: 'less than half.', gau: 'leave a little room.', dilo: 'right to the top.' }[s.body] : skip ? 'Stop at the line.' : 'Stop at the line, about two-thirds.';
-  const pour = (id, key, k, clue, hint) => add({ id, key, tools: [key], pour: true, lo: lo * k, aim: aim * k, hi: hi * k, clue, hint, done: (m) => m[key] >= lo * k });
-  if (two) {
-    pour('brew', 'kopi', 0.5, skip ? `${skip}Coffee half first: the dark one, to the line.` : s.base === 'yuanyang' ? 'Yuan yang: half coffee, half tea. The dark one first, to the line.' : 'Now the coffee: the dark one, up to the line.', 'Kopi, the steel pot. Stop at the line.');
-    pour('brew2', 'teh', 0.5, `Now the tea half, the red one. ${strong ? strong + { po: 'only as much again.', gau: 'leave a little room.', dilo: 'right to the top.' }[s.body] : 'Same amount again.'}`, 'Teh, the white pot with the blue rim.');
-  } else if (pots.length) pour('brew', pots[0], 1, `${skip}${pots[0] === 'kopi' ? (s.base === 'neslo' ? 'Now the coffee, the dark stuff.' : 'Now the dark stuff.') : s.base === 'tehmilo' ? 'Now the tea, the red stuff.' : 'Now the red stuff.'} ${how}`, pots[0] === 'kopi' ? 'Kopi, the steel pot. Stop at the line.' : 'Teh, the white pot with the blue rim. Stop at the line.');
-
-  if (malt || s.body !== 'dilo') add({ id: 'water', key: 'water', tools: ['water'], pour: true, top: true, hint: 'Hot water, the green kettle. Fill to the line.', done: (m) => volume(m) >= base + room * 0.955, lo: 0, aim: base + room, hi: base + room,
-    clue: malt ? 'Now something hot and clear to wake the powder up. Fill to the line.' : { po: 'Weak means plenty of the clear, hot stuff. Top it up.', normal: 'Too strong like that. Top up with the clear, hot stuff.', gau: 'Strong, remember? So just a splash of the clear, hot stuff.' }[s.body] });
-  if (s.milk === 'c') add({ id: 'evap', key: 'evap', tools: ['evap'], pour: true, lo: EVAP[0], aim: EVAP[1], hi: EVAP[2], clue: 'Now the C: evaporated milk, the thin one that pours. One short pour.', hint: 'Evaporated milk, the blue tin with the otter.', done: (m) => m.evap >= EVAP[0] });
-  if (s.guyou) add({ id: 'guyou', tools: ['butter'], clue: `Gu you: it’s golden, it melts, and yes, it goes in the ${drink}.`, hint: 'Butter. Drop one slab in.', done: (m) => m.butter > 0 });
-  if (s.milk !== 'o' || n > 0 || mn) add({ id: 'stir', tools: ['spoon'], clue: mn ? 'Powder everywhere. Bring it together.' : s.milk === 'c' && !n ? 'The milk is just floating about. Bring it together.' : 'The sweetness is asleep at the bottom. Wake it up.', hint: 'Take a teaspoon and stir round and round.', done: (m) => m.mixed >= 0.85 });
-  if (s.tarik) add({ id: 'tarik', tools: ['jug'], clue: 'Tarik means pulled. Fill the steel mug, lift it high, pour. Three times.', hint: 'The steel mug. Down to the cup to fill, up high to pour.', done: (m) => m.pulls >= 3 });
-  if (s.peng) add({ id: 'ice', tools: ['ice'], clue: s.dino ? 'Dinosaurs live in the ice age. One big scoop.' : 'Still hot! Peng means iced.', hint: 'One scoop of ice.', done: (m) => m.ice >= 3 });
-  if (s.dino) add({ id: 'dino', tools: ['milo'], clue: 'Now the Dinosaur: one more spoon of powder, on top of the ice. Don’t stir!', hint: 'Milo again, the green tin. One spoon on top.', done: (m) => m.dust >= 0.7 });
-  if (s.tapau) add({ id: 'tie', tools: ['string'], clue: 'Can’t walk down the street like that. Close it up.', hint: 'Pull the red string upwards.', done: (m) => m.tied });
-  add({ id: 'serve', tools: ['serve'], clue: 'Looks right. Add toast or eggs if you like, then call the customer.', hint: 'Press Serve.', done: () => false });
+  const cups = s.tapau ? ['bag'] : s.peng ? ['tall', 'mug'] : ['cup', 'mug']; add('vessel', { tools: cups, done: (m) => cups.includes(m.vessel) });
+  if (s.milk === 'milk') add('cond', { tools: ['condensed'], n, done: (m) => m.cond >= n - 0.3 }); else if (n > 0) add('sugar', { tools: ['sugar'], n, done: (m) => m.sugar >= n - 0.3 });
+  if (s.halia) add('halia', { tools: ['ginger'], done: (m) => m.ginger > 0 });
+  if (mn) add('milo', { tools: ['milo'], n: mn, done: (m) => m.milo >= mn - 0.3 }, none);
+  if (pots.length) pour('brew', pots[0], 1 / pots.length, mn ? '' : none); if (pots.length === 2) pour('brew2', pots[1], 0.5, mn ? '' : none);
+  if (malt || s.body !== 'dilo') add('water', { key: 'water', tools: ['water'], pour: true, top: true, lo: 0, aim: base + room, hi: base + room, done: (m) => volume(m) >= base + room * 0.955 });
+  if (s.milk === 'c') add('evap', { key: 'evap', tools: ['evap'], pour: true, lo: EVAP[0], aim: EVAP[1], hi: EVAP[2], done: (m) => m.evap >= EVAP[0] });
+  if (s.guyou) add('guyou', { tools: ['butter'], done: (m) => m.butter > 0 });
+  if (s.milk !== 'o' || n > 0 || mn) add('stir', { tools: ['spoon'], done: (m) => m.mixed >= 0.85 });
+  if (s.tarik) add('tarik', { tools: ['jug'], done: (m) => m.pulls >= 3 });
+  if (s.peng) add('ice', { tools: ['ice'], done: (m) => m.ice >= 3 });
+  if (s.dino) add('dino', { tools: ['milo'], done: (m) => m.dust >= 0.7 });
+  if (s.tapau) add('tie', { tools: ['string'], done: (m) => m.tied });
+  add('serve', { tools: ['serve'], done: () => false });
   return out;
 }
 
@@ -228,30 +204,25 @@ export function litBy(spec, steps, doneCount) {
 }
 
 /** What Uncle says when you reach for the wrong thing during an order. Null means go ahead. */
-export function slip(spec, tool, m, step) {
-  const s = tidy(spec), n = SPOONS[s.sweet], pots = POTS[s.base], brewed = m.kopi + m.teh > 0.03 || (s.base === 'milo' && m.water > 0.1), name = TOKENS[s.base].en, first = { teh: 'teh', milo: 'powder' }[pots.length === 1 ? pots[0] : pots.length ? 'kopi' : 'milo'] || 'kopi';
+export function slip(spec, tool, m, step, W = EN) {
+  const s = tidy(spec), n = SPOONS[s.sweet], pots = POTS[s.base], brewed = m.kopi + m.teh > 0.03 || (s.base === 'milo' && m.water > 0.1), name = TOKENS[s.base].en, U = W.no;
   if (!step || step.tools.includes(tool) || ['toast', 'eggs', 'towel'].includes(tool)) return null;
-  if (['cup', 'mug', 'tall', 'bag'].includes(tool)) {
-    if (step.id !== 'vessel') return 'You already have one. Finish this first.';
-    if (tool === 'bag') return 'They’re sitting right there. Give them a proper cup.';
-    if (s.tapau) return 'They’re walking off with it. This one they have to return.';
-    return s.peng ? 'Too small. Where will the ice go?' : 'That glass is for iced drinks. Hot one will burn their fingers.';
-  }
-  if (step.id === 'vessel') return 'Need something to put it in first.';
+  if (['cup', 'mug', 'tall', 'bag'].includes(tool)) return step.id !== 'vessel' ? U.haveOne : tool === 'bag' ? U.properCup : s.tapau ? U.walkOff : s.peng ? U.tooSmall : U.hotGlass;
+  if (step.id === 'vessel') return U.needVessel;
   switch (tool) {
-    case 'condensed': return s.milk === 'o' ? 'O means no milk. The thick milk stays in the tin.' : s.milk === 'c' ? 'That’s the thick one. C is the thin one, blue tin.' : `Enough milk. Any more and it’s ${n === 1 ? 'normal sweet' : 'too sweet'}.`;
-    case 'sugar': return s.sweet === 'kosong' ? 'Kosong means no sugar! Put it back.' : s.milk === 'milk' ? 'No need. The thick milk is sweet already.' : 'Enough sugar already.';
-    case 'evap': return s.milk === 'o' ? 'O means no milk.' : s.milk === 'milk' ? 'That milk is for C. This one wants the thick milk.' : m.evap > 0 ? 'Enough milk already.' : 'Not yet. This milk goes in last.';
-    case 'milo': return !HAS_MILO[s.base] ? `No Milo in this one. They said ${name}.` : m.milo >= miloFor(s) - 0.3 ? (s.dino && m.dust < 0.5 ? 'Not yet. The powder hill goes on last.' : 'Enough Milo already.') : 'Wait. Something goes in before the Milo.';
-    case 'kopi': return !pots.includes('kopi') ? `That’s kopi, coffee. They said ${name}.` : m.kopi > 0.03 ? 'Enough kopi already.' : 'Wait. Something goes in before the kopi.';
-    case 'teh': return !pots.includes('teh') ? `That’s teh, tea. They said ${name}.` : pots.length === 2 && m.kopi < 0.03 ? 'Coffee first, then tea.' : m.teh > 0.03 ? 'Enough teh already.' : 'Wait. Something goes in before the teh.';
-    case 'water': return s.body === 'dilo' ? 'Di lo means no water! Not one drop.' : !brewed ? `Water comes after the ${first}.` : 'Enough water already.';
-    case 'ice': return s.peng ? 'Not yet. Ice goes in at the end.' : 'Nobody said peng (iced). This one is hot.';
-    case 'butter': return s.guyou ? (m.butter ? 'One slab is enough.' : 'Not yet. Butter goes on top.') : 'Butter is only for gu you. They didn’t say that.';
-    case 'ginger': return s.halia ? (m.ginger ? 'Enough ginger.' : 'Not yet.') : 'Ginger is only for halia. They didn’t say that.';
-    case 'spoon': return !brewed ? 'Nothing to stir yet.' : s.milk === 'o' && !n && !HAS_MILO[s.base] ? 'Nothing inside to stir.' : s.dino && m.ice ? 'Don’t stir a Dinosaur. The hill will sink.' : m.mixed >= 0.85 ? 'Stirred already. Any more and you’ll make a hole.' : 'Not yet. Finish putting things in first.';
-    case 'jug': return s.tarik ? (m.pulls >= 3 ? 'Enough pulling.' : 'Not yet. Make the drink first, then pull.') : 'They didn’t say tarik (pulled). No need.';
-    default: return 'Not that one.';
+    case 'condensed': return s.milk === 'o' ? U.oNoMilk : s.milk === 'c' ? U.thickNotC : U.enoughMilk(n);
+    case 'sugar': return s.sweet === 'kosong' ? U.kosong : s.milk === 'milk' ? U.milkSweet : U.enoughSugar;
+    case 'evap': return s.milk === 'o' ? U.o : s.milk === 'milk' ? U.evapForC : m.evap > 0 ? U.evapEnough : U.evapLast;
+    case 'milo': return !HAS_MILO[s.base] ? U.noMilo(name) : m.milo >= miloFor(s) - 0.3 ? (s.dino && m.dust < 0.5 ? U.hillLast : U.miloEnough) : U.waitMilo;
+    case 'kopi': return !pots.includes('kopi') ? U.thatsKopi(name) : m.kopi > 0.03 ? U.kopiEnough : U.waitKopi;
+    case 'teh': return !pots.includes('teh') ? U.thatsTeh(name) : pots.length === 2 && m.kopi < 0.03 ? U.coffeeFirst : m.teh > 0.03 ? U.tehEnough : U.waitTeh;
+    case 'water': return s.body === 'dilo' ? U.noWater : !brewed ? U.waterAfter(pots[0] || 'milo') : U.waterEnough;
+    case 'ice': return s.peng ? U.iceEnd : U.notIced;
+    case 'butter': return s.guyou ? (m.butter ? U.oneSlab : U.butterTop) : U.noButter;
+    case 'ginger': return s.halia ? (m.ginger ? U.gingerEnough : U.notYet) : U.noGinger;
+    case 'spoon': return !brewed ? U.nothingYet : s.milk === 'o' && !n && !HAS_MILO[s.base] ? U.nothingToStir : s.dino && m.ice ? U.dontStir : m.mixed >= 0.85 ? U.stirred : U.finishFirst;
+    case 'jug': return s.tarik ? (m.pulls >= 3 ? U.pullEnough : U.pullLater) : U.noPull;
+    default: return U.notThat;
   }
 }
 

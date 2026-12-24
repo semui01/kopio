@@ -11,6 +11,8 @@ Brew with the sock, spoon in the condensed milk or the Milo, tip the pot, top up
 
 There is background sound too: a kopi shop while you make the drink, and a calmer tune for whoever drinks it. It starts at the first touch, steps back while you pour and stops when the page is out of sight. The note at the top turns it off and remembers; the speaker beside it silences everything.
 
+It speaks English, 中文 and 日本語. The A文 button at the top switches at any moment without disturbing your drink, and a phone set to Chinese or Japanese opens in that language by itself. The kopi words stay the same everywhere, since they are what you say at the counter; what they mean is in your language. Orders can be typed in all three (*kopi o peng*, 咖啡乌冰, アイスコーヒー).
+
 It works with a mouse, a finger or the keyboard, on two layouts: a full stall front on a computer, and a counter with sliding shelves on a phone.
 
 ## Run it
@@ -34,6 +36,7 @@ npm test                 # naming rules, clues and links, over every possible or
 
 # in a real browser (these need Playwright)
 node tests/e2e.mjs       # plays whole orders, one clue at a time
+node tests/language.mjs  # all three languages on six shapes of screen: nothing left in English, nothing cut off
 node tests/shelf.mjs     # picks up everything by hand; the plate, tin or rail that held it must stay where it was
 node tests/full.mjs      # keeps adding things to a full cup; it must say so every time
 node tests/friend.mjs    # drinks and eats what a friend sent, on a computer and a phone; checks the counter is clear after serving
@@ -44,7 +47,9 @@ node tests/sound.mjs     # listens to the audio: silence once you stop pouring, 
 
 | File | What it does |
 | --- | --- |
-| `js/lingo.js` | The language: cup contents ⇄ name, tolerant order parsing, share links, clues, what Uncle says when you reach for the wrong thing |
+| `js/lingo.js` | The rules: cup contents ⇄ name, tolerant order parsing, share links, the steps of an order |
+| `js/words/` | Every sentence, in one file per language: meanings, clues, Uncle's replies, buttons |
+| `js/speak.js` | Which language is in use |
 | `js/stage.js` | The counter: picking up, tipping, pouring, spooning, stirring, ice, spills, the sock and the bag. Also the friend's table: sips and bites |
 | `js/liquid.js` | Colour of the drink (light absorbed by the brew and the Milo, scattered by milk) and a small fluid simulation for milk and stirring |
 | `js/sound.js` | Every sound effect, synthesised |
@@ -73,10 +78,18 @@ python art/audio.py kopi-shop-recording.m4a music.mp3
 
 It removes hum, knocks and private tags, warms the room up so it doesn't sound like pouring, evens out the volume and bakes in a seamless loop. If the loop points it prints change, copy them into `js/music.js`.
 
+### Adding a language
+
+Copy `js/words/en.js`, translate it, and add it to `PACKS` and `TAG` in `js/speak.js`. `npm test` tells you what is missing. Chinese and Japanese use small heavy fonts for the sign and headings; after changing those words, cut them again:
+
+```bash
+pyftsubset NotoSansJP-Black.ttf --text="$(node art/glyphs.mjs ja)" --flavor=woff2 --output-file=fonts/kopio-jp.woff2
+```
+
 ## Notes on the lingo
 
 Names are said in this order: drink, milk, extras, sweetness, strength, ice, takeaway. Stalls differ, spellings differ, and any order is understood. Amounts are the app's own simplification: two spoons is normal sweetness, and the share of brew to water decides Po, plain, Gau or Di Lo. For Milo it is spoons of powder: one is Po, two plain, three Gau. A Milo Dinosaur is iced Milo with another dry spoon on top.
 
-Fonts: Bowlby One, Rubik and Noto Sans SC (subset), under the SIL Open Font License, see `fonts/OFL.txt`. The Hornbill, Otter and Kucing (cat) tin brands are made up. Milo is the name people order by; it is a trademark of Nestlé, which has nothing to do with this app.
+Fonts: Bowlby One, Rubik, Noto Sans SC and Noto Sans JP (subsets), under the SIL Open Font License, see `fonts/OFL.txt`. The Hornbill, Otter and Kucing (cat) tin brands are made up. Milo is the name people order by; it is a trademark of Nestlé, which has nothing to do with this app.
 
 The background sounds were supplied by the owner of this project: a kopi shop recording, and the track “Beneath the Lily Pads” (from *Reflections in Blue*). They are here for this app only; check before you reuse them elsewhere.
