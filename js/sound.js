@@ -44,5 +44,7 @@ export class Sound {
   crunch(v = 1) { if (!this.ok('crunch', 0.12)) return; const t = this.ctx.currentTime; for (let i = 0; i < 7; i++) this.hiss(t + i * 0.024 + Math.random() * 0.012, 0.028 + Math.random() * 0.03, (0.30 - i * 0.03) * v, 'bandpass', 1500 + Math.random() * 2600, 1.4); this.hiss(t, 0.09, 0.16 * v, 'lowpass', 500); }
   squish() { if (!this.ok('squish', 0.12)) return; const t = this.ctx.currentTime; this.hiss(t, 0.16, 0.30, 'bandpass', 900, 1.6, 2300); this.hiss(t + 0.17, 0.10, 0.2, 'bandpass', 1500, 2, 800); this.tone(620, t + 0.05, 0.1, 0.11, 'triangle', 300); this.tone(300, t + 0.05, 0.1, 0.10, 'sine', 150); this.tone(210, t + 0.2, 0.09, 0.09, 'sine', 110); }
   powder() { if (!this.ok('powder', 0.2)) return; const t = this.ctx.currentTime; for (let i = 0; i < 3; i++) this.hiss(t + i * 0.1, 0.16, 0.075, 'bandpass', 2300, 0.6); }
+  /** A roller shutter going up or down. */
+  shutter(up) { if (!this.ok('shutter', 0.5)) return; const t = this.ctx.currentTime, n = 13; for (let i = 0; i < n; i++) { const k = up ? i / n : 1 - i / n; this.hiss(t + i * 0.046, 0.035, 0.10 + 0.05 * k, 'bandpass', 700 + 900 * k, 2.4); this.tone(150 + 60 * k, t + i * 0.046, 0.03, 0.05, 'triangle'); } this.hiss(t + n * 0.046, 0.12, 0.26, 'lowpass', 380); this.tone(110, t + n * 0.046, 0.12, 0.16, 'sine', 70); }
   bell() { if (!this.ok('bell', 0.3)) return; this.chime([[2093, 1.7, 0.16], [4210, 1.1, 0.07], [6320, 0.6, 0.035], [1046, 0.5, 0.04]], 1, 0); }
 }

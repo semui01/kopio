@@ -37,6 +37,9 @@
 </head>
 <body>
 <div class="stall" id="stall">
+  <div class="hall" id="hall" aria-hidden="true"></div>
+  <div class="slat" aria-hidden="true"></div>
+  <div class="beam" aria-hidden="true"></div>
   <div class="counter" aria-hidden="true"></div>
   <div class="strip" aria-hidden="true"></div>
 
@@ -47,6 +50,7 @@
       <button id="m-order" data-t="order" aria-pressed="false">Pick a name</button>
     </div>
     <div class="icons">
+      <button id="b-view" data-a="viewName" aria-label="Background" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="14" rx="2.2"/><circle cx="8.7" cy="9.8" r="1.5"/><path d="M4.2 17l5-4.6 3.4 3 3.1-3.4 4.4 4.3"/></svg></button>
       <button id="b-lang" data-a="language" aria-label="Language" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">A<i lang="zh-Hans">文</i></span></button>
       <button id="b-music" data-a="musicName" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="w"><path d="M9.7 17.4V6.2l8.6-2v11"/><circle cx="7.3" cy="17.4" r="2.4"/><circle cx="15.9" cy="15.2" r="2.4"/></g><path class="x" d="M4.5 4.5l15 15"/></svg></button>
       <button id="b-sound" data-a="soundName" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12 18.5v-13L7.6 9.5z"/><path class="w" d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M15.5 9.5l5 5m0-5l-5 5"/></svg></button>
