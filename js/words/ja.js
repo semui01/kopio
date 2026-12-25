@@ -142,7 +142,7 @@ export default {
     menuTitle: '注文をえらぶ', menuLede: '選んでも、いつもの言い方で打っても、自分で組み立ててもOK。あとはヒントどおりに作るだけ。言葉を知らなくても、全部に日本語つき。', sayIt: '注文する言い方で打つ', sample: 'kopi c peng、アイスコーヒー', called: 'よく聞く注文', build: (n) => `自分で組み立てる（全${n}通り）`, make: 'これを作る', any: 'おまかせ',
     unknown: (w) => `「${w}」はわからないけど、あとは聞きとれたよ。`, startWith: 'まず kopi（コーヒー）、teh（紅茶）、Milo（ミロ）のどれか。',
     rows: { base: '飲みもの', milk: 'ミルク', sweet: '甘さ', body: '濃さ', extra: '追加' }, justName: ['名前だけ', '練乳入り'], normalSweet: ['何も言わない', 'ふつうの甘さ'], normalBody: ['何も言わない', 'ふつうの濃さ'],
-    cardWords: 'カードにひとこと', cardBlank: 'この一杯は、あなたに。', forYou: 'あなたへ', cardBy: (by) => `${by || '友だち'} より`, cardHelp: (by) => `${by ? `${by} さん` : '友だち'}からのカード。手に取って読んでね。`, putBack: 'テーブルに戻す',
+    cardWords: 'カードにひとこと', cardBlank: 'この一杯を、あなたに。', forYou: 'あなたへ', cardBy: (by) => (by ? `${by} より` : '友だちより'), cardHelp: (by) => `${by ? `${by} さん` : '友だち'}からのカード。手に取って読んでね。`, putBack: 'テーブルに戻す',
     holdSave: '画像を長押しすると保存できます。', sign: '名前を入れる', yourName: 'あなたの名前', share: '共有', copy: 'リンクをコピー', copied: 'コピーした', copyFailed: 'コピーできない', save: '画像を保存', taste: '自分で飲む', makeThis: 'これを作る',
     perfect: 'ミスひとつなし。おじさんがスカウトしたいって。', fine: 'いいね。お客さんも満足。', wobbly: '少し寄り道したけど、飲みものは正解。', youMade: 'おじさんいわく、これは', friendMade: (by) => `${by ? `${by} さん` : '友だち'}からの`,
     firstDone: (left) => `最初の1杯、完成。残りはたったの${left}通り。`, tally: (k, all) => `これまでに${k}通り。全部で${all}通り。`,
