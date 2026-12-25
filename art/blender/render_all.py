@@ -137,6 +137,7 @@ SHELF = dict(cup=(lambda: [cup.saucer(), _cup()], 0), classic=(lambda: [cup.clas
 for nm, (mk, gl) in SHELF.items():
     def f(nm=nm, mk=mk, gl=gl): reset(); shelf_shot(nm, mk(), glassy=gl)
     job(f, "s_" + nm)
+job(lambda: (reset(), shelf_shot("note", props.note(), ppu=44)), "s_note")   # the card on the friend's table
 def s_pot(nm, make, h0, col):
     reset(); parts, inner, tip = make(); parts.append(contents("liq", inner, 0, h0, fluid("f" + nm, col))); shelf_shot(nm, parts)
 job(lambda: s_pot("kopi", pourers.kopi_pot, 10.6, LIQ["kopi"]), "s_kopi"); job(lambda: s_pot("teh", pourers.teh_pot, 8.9, LIQ["teh"]), "s_teh")

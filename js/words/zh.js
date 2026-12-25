@@ -115,6 +115,7 @@ export default {
     yours: (name) => `你的 ${name}。`, from: (by, name) => `${by ? by + ' ' : '朋友'}请你喝 ${name}。`, holdCup: '按住杯子就能喝。', tapFood: { toast: '点吐司，咬一口。', eggs: '点鸡蛋，吃一口。', both: '点吃的，咬一口。' },
     cold: '好冰！这种天气就要喝这个。', hot: '小心，还很烫。', shiok: 'Shiok！就是超级爽的意思。', onlyIce: '喝完了，只剩冰块。轮到吃的了。', dry: '一滴不剩。轮到吃的了。',
     toast: { 4: '咔嚓！绿色的酱是咖椰：椰浆、鸡蛋和班兰叶。', 3: '冰牛油配热吐司，最棒。', 1: '再一口。', 0: '吐司吃完了。面包屑不算。' }, eggs: { 3: '半生熟蛋，加了黑酱油和白胡椒。', 2: '有人直接端起来喝。', 0: '鸡蛋吃完了。' },
+    card: (by) => `${by ? by + ' ' : '朋友'}留了张卡片给你。拿起来看看。`,
     allGoneMine: '全部吃完喝完。Shiok！再来一杯？', allGone: (by) => `全部吃完喝完。Shiok！${by ? `回请 ${by} 一杯` : '回请一杯'}？`,
   },
 
@@ -133,6 +134,7 @@ export default {
     menuTitle: '点一杯', menuLede: '选一杯，照你平时的叫法打，或者自己配。然后跟着提示做。不懂行话也没关系，全部都有中文。', sayIt: '照你平时的叫法打', sample: 'kopi c peng，或 咖啡 少甜 冰', called: '大家常点的', build: (n) => `或者自己配，一共 ${n} 种`, make: '做这杯', any: '随便来一杯',
     unknown: (w) => `安哥没听过“${w}”，其他的都听懂了。`, startWith: '先说 kopi（咖啡）、teh（茶）或 Milo（美禄）。',
     rows: { base: '饮料', milk: '奶', sweet: '甜度', body: '浓度', extra: '其他' }, justName: ['只说名字', '加炼奶'], normalSweet: ['什么都不说', '正常甜'], normalBody: ['什么都不说', '正常浓度'],
+    cardWords: '在卡片上写几句', cardBlank: '这杯是给你的。', forYou: '给你', cardBy: (by) => (by ? `来自 ${by}` : '来自朋友'), cardHelp: (by) => `${by ? by + ' ' : '朋友'}给你的卡片。拿起来看看。`, putBack: '放回桌上',
     holdSave: '长按图片就能保存。', sign: '写上你的名字', yourName: '你的名字', share: '分享', copy: '复制链接', copied: '已复制', copyFailed: '复制失败', save: '保存图片', taste: '自己喝掉', makeThis: '做这杯',
     perfect: '一个错都没有。安哥想请你来上班。', fine: '可以。客人很满意。', wobbly: '绕了一点路，不过饮料是对的。', youMade: '安哥说，你做的是', friendMade: (by) => `${by ? by + ' ' : '朋友'}请你喝`,
     firstDone: (left) => `第一杯完成。只剩 ${left} 种了。`, tally: (k, all) => `你已经做过 ${k} 种，一共有 ${all} 种。`,

@@ -130,3 +130,12 @@ test('the link remembers what the drink was made in', () => {
   assert.equal(L.decodeLink('#kopi-in-bucket'), null); for (const v of L.CUPS) for (const by of ['In Classic', 'Mug']) assert.equal(L.decodeLink('#' + L.encodeLink(s('teh'), by, [], v)).by, by);
   for (const c of ['cup', 'classic', 'mug']) assert.ok(L.stepsFor(s('teh'))[0].tools.includes(c)); assert.match(L.slip(s('teh peng'), 'classic', L.blankMix(), L.stepsFor(s('teh peng'))[0]), /ice/i);
 });
+
+test('the words on the card travel inside the link', () => {
+  const s = L.parse('kopi c siew dai peng').spec, send = (note, by = 'Mei') => L.encodeLink(s, by, ['toast'], 'mug', note);
+  for (const by of ['Mei', '', '小明', 'Note Me', 'With Note']) for (const note of ['Happy birthday!', 'a', '辛苦了，喝杯咖啡休息一下。', 'おつかれさま！また行こうね。', 'Miss you ☕🎂 — 50% off? #1 & "only" <b>today</b>', 'x'.repeat(100), '好'.repeat(100), '🎂'.repeat(100)]) {
+    const h = send(note, by), d = L.decodeLink('#' + h); assert.match(h, /^[a-z0-9-]*[a-z0-9]$/, 'nothing a chat app could trip over'); assert.deepEqual(d, { spec: s, by, food: ['toast'], vessel: 'mug', note }); assert.deepEqual(L.decodeLink('#' + h.toUpperCase()), d, 'capitals don’t matter');
+  }
+  assert.equal(send(''), send('  \n ')); assert.ok(!/note/.test(send(''))); assert.equal(L.decodeLink('#' + send('')).note, undefined, 'links without words stay as they were'); assert.equal(L.decodeLink('#' + send('one\n two\t three ')).note, 'one two three'); assert.equal([...L.decodeLink('#' + send('🎂'.repeat(140))).note].length, 100, 'a card has room for a hundred'); assert.equal(L.tidyNote('\u202eevil\u0007'), 'evil', 'nothing invisible that turns the words around');
+  for (const bad of ['0189', 'zz', '', 'a', '%F0%9F']) { const d = L.decodeLink(`#kopi-with-toast-note-${bad}-by-mei`); if (bad.includes('%')) continue; assert.equal(d?.by, 'Mei', bad); assert.deepEqual(d.food, ['toast']); assert.equal(d.note, undefined, `“${bad}” is damaged: the drink still arrives`); }
+});

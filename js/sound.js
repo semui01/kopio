@@ -33,6 +33,8 @@ export class Sound {
   dunk(n = 1) { if (!this.ok('dunk', 0.2)) return; const t = this.ctx.currentTime; this.hiss(t, 0.42, 0.24, 'lowpass', 900, 0.8, 260); this.tone(230 - n * 18, t + 0.05, 0.16, 0.16, 'sine', 95); this.tone(310, t + 0.17, 0.09, 0.08, 'sine', 170); }
   lift() { if (!this.ok('lift', 0.3)) return; this.hiss(this.ctx.currentTime, 0.45, 0.08, 'bandpass', 500, 1, 1900); }
   pick(kind) { if (!this.ok('pick', 0.05)) return; const t = this.ctx.currentTime; if (kind === 'vessel') this.chime([[1710, 0.08, 0.05], [3150, 0.06, 0.03]], 1); else if (['pour', 'jug', 'scoop', 'dose', 'stir'].includes(kind)) this.chime([[980, 0.09, 0.05], [2330, 0.12, 0.04], [3870, 0.06, 0.02]], 0.9); else this.hiss(t, 0.06, 0.06, 'bandpass', 700); }
+  /** A stiff card picked up, opened or put down. */
+  paper(v = 1) { if (!this.ok('paper', 0.1)) return; const t = this.ctx.currentTime; this.hiss(t, 0.07, 0.09 * v, 'highpass', 3600); this.hiss(t + 0.06, 0.17, 0.07 * v, 'bandpass', 2400, 0.9, 5200); this.hiss(t + 0.21, 0.06, 0.05 * v, 'highpass', 5000); }
   tap(v = 1) { if (!this.ok('tap', 0.03)) return; this.tone(760, this.ctx.currentTime, 0.035, 0.07 * v, 'triangle', 420); }
   neon() { if (!this.ok('neon', 0.09)) return; const t = this.ctx.currentTime; for (const d of [0, 0.07, 0.16]) { this.tone(118, t + d, 0.045, 0.035, 'square'); this.tone(5200, t + d, 0.02, 0.018); } }
   tie() { if (!this.ok('tie', 0.2)) return; const t = this.ctx.currentTime; this.hiss(t, 0.18, 0.30, 'bandpass', 2200, 2, 5200); this.tone(420, t + 0.06, 0.12, 0.09, 'triangle', 900); }

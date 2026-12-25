@@ -1,5 +1,5 @@
 """Draws the green print of the old-school kopitiam cup and its saucer: an engraved bouquet, cut line by line and dot by dot like the old transfer prints.
-My own drawing in that tradition, not a copy of any one cup. usage: bouquet.py  ->  png/classic_cup.png, png/classic_saucer.png
+My own drawing in that tradition, not a copy of any one cup. usage: bouquet.py  ->  png/classic_cup.png, png/classic_saucer.png, png/note_front.png (the card on the friend's table) and ../../assets/spray.webp (for the open card)
 Everything is in centimetres on the china. Ink is 255, bare glaze is 0; whatever is in front first wipes a clean patch for itself."""
 import math, os, random
 import numpy as np
@@ -141,9 +141,26 @@ def spray(ink):
     for a in ((-.8, -.3, 198, 1.6), (-.4, -.6, 236, 1.4), (.3, -.7, 280, 1.2), (.8, -.6, 318, 1.4), (1.0, .0, -8, 1.65, .44, "light"), (.7, .5, 42, 1.45), (.1, .7, 86, 1.1)): leaf(ink, *a)
     cluster(ink, [(-1.6, .1), (-1.4, .85), (-.7, 1.15), (.0, .8), (-.4, .0)], .17); blossom(ink, .22, .02, 1.16, .6, .92)
 
+def frame(ink, w, h, m=.30, r=.34):
+    """A double line round a card, with corners cut in like an old label."""
+    def ring(m, r, t):
+        X, Y = w / 2 - m, h / 2 - m; pts = []
+        for cx, cy, a0 in ((X, Y, 270), (-X, Y, 360), (-X, -Y, 90), (X, -Y, 180)): pts += [(cx + r * math.cos(math.radians(a0 - i * 9)), cy + r * math.sin(math.radians(a0 - i * 9))) for i in range(11)]
+        ink.line(pts + pts[:1], t, t)
+    ring(m, r, .075); ring(m + .16, r, .030)
+
+def sprig(ink):
+    """A small bunch for a corner: it grows to the right and up."""
+    for p, l, n in ((((.3, .2), (1.3, .35), (2.2, .15)), .26, 9), (((.2, .3), (.35, 1.2), (.1, 2.0)), .26, 8), (((.4, .4), (1.1, 1.0), (1.4, 1.7)), .24, 7)): fern(ink, p, l, n)
+    for a in ((.4, .1, 8, 1.35), (.2, .5, 72, 1.25), (.5, .45, 40, 1.2, .46, "light"), (.0, .0, 330, .9), (-.1, .3, 110, .9)): leaf(ink, *a)
+    cluster(ink, [(.65, .25), (1.25, .30), (1.45, .75), (1.05, 1.0), (.6, .8)], .13); blossom(ink, .12, .14, .72, .5, .94, 5, .6)
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     cup = Ink(25.9, 7.0); cup.at.append((0, 0, 0, 1)); bouquet(cup); cup.png(os.path.join(OUT, "classic_cup.png"))
     sau = Ink(14.84, 14.84, 130)
     for d in (190, -70, 25): a = math.radians(d); sau.at.append((4.95 * math.cos(a), 4.95 * math.sin(a), a + math.pi / 2, .94)); spray(sau); sau.at.pop()
     sau.png(os.path.join(OUT, "classic_saucer.png"))
+    card = Ink(6.8, 5.2, 150); frame(card, 6.8, 5.2)
+    for x, y, a in ((-2.62, -1.86, 0), (2.62, 1.86, math.pi)): card.at.append((x, y, a, .66)); sprig(card); card.at.pop()
+    card.png(os.path.join(OUT, "note_front.png")); one = Ink(3.6, 3.6, 110); one.at.append((-1.0, -1.0, 0, 1.0)); sprig(one); one.png(os.path.join(OUT, "spray.png")); Image.open(os.path.join(OUT, "spray.png")).save(os.path.join(OUT, "../../../assets/spray.webp"), quality=60, alpha_quality=70, method=6)

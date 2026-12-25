@@ -210,6 +210,19 @@ def ginger_hand():
         g = ginger_slice(i + 7); g.location = (x, y, z); g.rotation_euler = (a, b, i * 1.7); out.append(g)
     return out
 
+def note(turn=-13, w=6.8, h=5.2, lean=15):
+    """A folded card standing on the table, a little turned. Its front is blank but for the print: the app writes on it. Origin: on the table, right under the middle of the fold."""
+    m = mat("card", (.955, .925, .84), rough=.72, spec=.25, sss=.06); front = mat("card_front", (.955, .925, .84), rough=.70, spec=.28); image_over(front, "note_front.png", (.955, .925, .84), "CLIP"); a = math.radians(lean); nx, ny = 28, 20; out = []
+    for side, mt in ((-1, front), (1, m)):
+        V, F, UV = [], [], []
+        for j in range(ny + 1):
+            for i in range(nx + 1):
+                s, t = i / nx, j / ny; curl = .16 * (2 * s - 1) ** 2 * (1 - t) ** 1.6 + .05 * math.sin(math.pi * t); V.append(((s - .5) * w, side * ((1 - t) * h * math.sin(a) + curl), t * h * math.cos(a) + .02)); UV.append((s, t))
+        for j in range(ny):
+            for i in range(nx): q = (j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i); F.append(q if side < 0 else q[::-1])
+        o = mesh("panel", V, F, mt, UV); sd = o.modifiers.new("s", "SOLIDIFY"); sd.thickness = .045; sd.offset = 1; out.append(o)
+    g = group("note", out); g.rotation_euler = (0, 0, math.radians(turn)); return [g]
+
 if __name__ == "__main__":
     reset(); X = 0; allp = []
     def put(parts, w):

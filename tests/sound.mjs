@@ -11,6 +11,11 @@ async function listen(ways) {
   }
   R.ok('no errors', !v.errors.length, v.errors.join('; ')); await v.close();
 }
+/** The friend's card rustles when you pick it up and when you put it back, and then it is quiet. */
+async function paper() {
+  const v = await visit(browser, site.url + '#kopi-by-mei'), { p } = v; await v.until(() => !document.getElementById('note').hidden, 9000); await p.mouse.click(720, 60); await p.evaluate(() => { const s = window.kopio.stage.sound; s.on = true; s.wake(); const an = s.ctx.createAnalyser(); an.fftSize = 2048; s.out.connect(an); const buf = new Float32Array(2048); window.loudest = async (ms) => { let top = 0; const t = performance.now(); while (performance.now() - t < ms) { an.getFloatTimeDomainData(buf); let e = 0; for (const x of buf) e += x * x; top = Math.max(top, Math.sqrt(e / buf.length)); await new Promise((r) => setTimeout(r, 15)); } return top; }; }); await p.waitForTimeout(700);
+  const up = await p.evaluate(() => { document.getElementById('note').click(); return window.loudest(700); }), then = await p.evaluate(async () => { await new Promise((r) => setTimeout(r, 500)); return window.loudest(500); }), down = await p.evaluate(() => { document.getElementById('put-back').click(); return window.loudest(800); }), end = await p.evaluate(async () => { await new Promise((r) => setTimeout(r, 400)); return window.loudest(400); }); R.ok('the card rustles, and then it is quiet', up > 0.001 && down > 0.001 && then < 0.0006 && end < 0.0006 && !v.errors.length, `${up.toFixed(4)}, ${then.toFixed(4)}, ${down.toFixed(4)}, ${end.toFixed(4)} ${v.errors.join('; ')}`); await v.close();
+}
 const click = (id) => (v) => v.p.evaluate((x) => document.getElementById(x).click(), id), letGo = (v) => v.up();
 
 // ---- background music
@@ -46,5 +51,5 @@ const only = process.argv[2], pour = () => Promise.all([
   listen([['let go of the kopi pot', 'kopi', letGo], ['let go of the teh pot', 'teh', letGo], ['let go of the kettle', 'water', letGo], ['let go of the milk tin', 'evap', letGo]]),
   listen([['pull the pot away', 'kopi', (v) => v.move(1380, 60, 6)], ['start over', 'teh', click('again')], ['open the menu', 'kopi', click('m-order')], ['turn the sound off', 'teh', click('b-sound')], ['the page stops running', 'kopi', (v) => v.p.evaluate(() => window.kopio.hold(true))]]),
 ]);
-if (only !== 'music') await pour(); if (only !== 'pour') await Promise.all([stall(), table(), trouble()]);
+if (only !== 'music') { await pour(); await paper(); } if (only !== 'pour') await Promise.all([stall(), table(), trouble()]);
 const code = R.done(); await browser.close(); site.close(); process.exit(code);

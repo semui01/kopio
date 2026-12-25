@@ -155,8 +155,13 @@ export function evenRows(widths, rows, gap = 0) {
 export const FOODS = ['toast', 'eggs'], CUPS = ['cup', 'classic', 'mug', 'tall', 'bag'];   // cup: the orchid one, classic: the old-school one
 export const slugOf = (spec) => nameText(spec).toLowerCase().replace(/ /g, '-');
 const title = (s) => s.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-export function encodeLink(spec, by = '', food = [], vessel = '') {
-  const name = String(by).trim().replace(/\s+/g, ' ').slice(0, 24), eat = FOODS.filter((f) => food.includes(f)), cup = mixFor(spec, vessel).vessel, slug = slugOf(spec) + (cup !== mixFor(spec).vessel ? `-in-${cup}` : '') + (eat.length ? `-with-${eat.join('-')}` : '');
+/** The words on the card travel inside the link, written in small letters and digits only, so every chat app keeps the link in one piece and nobody reads them on the way. */
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz234567', NOTE = 100;
+export const tidyNote = (text) => [...String(text ?? '').replace(/[\s\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim()].slice(0, NOTE).join('').trim();
+function wrap(text) { let out = '', held = 0, n = 0; for (const b of new TextEncoder().encode(text)) { held = (held << 8) | b; for (n += 8; n >= 5; ) out += LETTERS[(held >> (n -= 5)) & 31]; held &= (1 << n) - 1; } return n ? out + LETTERS[(held << (5 - n)) & 31] : out; }
+function unwrap(code) { const out = []; let held = 0, n = 0; for (const c of code) { const v = LETTERS.indexOf(c); if (v < 0) throw new Error(c); held = ((held << 5) | v) & 0xfff; if ((n += 5) >= 8) out.push((held >> (n -= 8)) & 255); } return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(out)); }
+export function encodeLink(spec, by = '', food = [], vessel = '', note = '') {
+  const name = String(by).trim().replace(/\s+/g, ' ').slice(0, 24), eat = FOODS.filter((f) => food.includes(f)), cup = mixFor(spec, vessel).vessel, slug = slugOf(spec) + (cup !== mixFor(spec).vessel ? `-in-${cup}` : '') + (eat.length ? `-with-${eat.join('-')}` : '') + (tidyNote(note) ? `-note-${wrap(tidyNote(note))}` : '');
   if (!name) return slug;
   const plain = name.toLowerCase().replace(/ /g, '-');
   if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(plain) && title(plain) === name) return `${slug}-by-${plain}`;
@@ -164,14 +169,15 @@ export function encodeLink(spec, by = '', food = [], vessel = '') {
 }
 export function decodeLink(hash) {
   let h = String(hash || '').replace(/^#/, ''); try { h = decodeURIComponent(h); } catch { return null; }
-  h = h.toLowerCase(); if (!h || h.length > 200) return null;
+  h = h.toLowerCase(); if (!h || h.length > 1000) return null;
   let slug = h, by = ''; const x = h.match(/^(.*?)-byx-([0-9a-f]{2,200})$/), p = !x && h.match(/^(.*?)-by-([a-z0-9-]{1,40})$/);
   if (x && x[2].length % 2 === 0) { slug = x[1]; try { by = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(x[2].match(/../g).map((b) => parseInt(b, 16)))).slice(0, 24); } catch { by = ''; } }
   else if (p) { slug = p[1]; by = title(p[2]).slice(0, 24); }
+  const n = slug.match(/^(.*?)-note-(.*)$/); let note = ''; if (n) { slug = n[1]; try { note = tidyNote(unwrap(n[2])); } catch {} }   // words that got damaged on the way are left out; the drink still arrives
   const w = slug.match(/^(.*)-with-(toast|eggs|toast-eggs|eggs-toast)$/), food = w ? FOODS.filter((f) => w[2].includes(f)) : []; if (w) slug = w[1];
   const c = slug.match(/^(.*)-in-(cup|classic|mug|tall)$/); if (c) slug = c[1];
   const { spec, unknown } = parse(slug);
-  return spec && !unknown.length ? { spec, by, food, ...(c && { vessel: c[2] }) } : null;
+  return spec && !unknown.length ? { spec, by, food, ...(c && { vessel: c[2] }), ...(note && { note }) } : null;
 }
 
 // ------------------------------------------------------------------ an order, clue by clue

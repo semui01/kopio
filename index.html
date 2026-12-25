@@ -74,6 +74,7 @@
     <div class="rack" id="rack"></div>
   </div>
 </div>
+<button class="note" id="note" hidden><span aria-hidden="true"><b data-t="forYou">For you</b><i id="note-by"></i></span></button>
 <canvas id="hand" aria-hidden="true"></canvas>
 <div class="over">
     <div class="gauge" id="gauge" hidden><div class="tube"><div class="fill" id="fill"></div><div class="aim" id="aim" hidden></div></div><div id="marks"></div></div>
@@ -81,6 +82,7 @@
     <button class="main" id="main" hidden>Serve</button>
     <div class="tongues" id="tongues" role="menu" hidden></div>
     <section class="tray" id="tray" data-a="yourDrink" aria-label="Your drink" hidden>
+      <div class="lip" id="lip"></div>
       <div class="eat"><button class="go" id="t-drink" data-t="drink">Hold to drink</button><button class="alt" id="t-toast" data-t="biteToast" hidden>Bite toast</button><button class="alt" id="t-eggs" data-t="eatEggs" hidden>Eat eggs</button></div>
       <div class="then"><button class="go" id="t-make">Make one back</button><button class="alt" id="t-own" data-t="own">Make my own</button><button class="alt" id="t-info" data-t="info">What’s in it?</button></div>
     </section>
@@ -108,7 +110,8 @@
     <p class="lede" id="card-what"></p>
     <dl id="card-words"></dl>
     <div class="mine" id="card-mine">
-      <label><span data-t="sign">Sign your cup</span><input id="by" type="text" maxlength="24" autocomplete="nickname" data-p="yourName" placeholder="Your name"></label>
+      <div class="pens"><label><span data-t="sign">Sign your cup</span><input id="by" type="text" maxlength="24" autocomplete="nickname" data-p="yourName" placeholder="Your name"></label>
+      <label><span data-t="cardWords">Write on the card</span><textarea id="ink" rows="2" maxlength="100" data-p="cardBlank" placeholder="This cup is for you."></textarea></label></div>
       <div class="acts"><button class="go" id="share" data-t="share">Share</button><button class="alt" id="copy">Copy link</button><button class="alt" id="save" data-t="save">Save picture</button></div>
       <p class="apps"><a id="wa" target="_blank" rel="noopener">WhatsApp</a><a id="tg" target="_blank" rel="noopener">Telegram</a></p>
       <div class="acts"><button class="more" id="another" data-t="another">Make another</button><button class="more" id="taste" data-t="taste">Drink it yourself</button></div>
@@ -126,6 +129,14 @@
   <h2 data-t="wordsTitle">What the words mean</h2>
   <p class="lede" data-t="wordsLede">Say them in this order: drink, milk, extras, sweetness, strength, ice, takeaway. Mix it up and Uncle will still understand.</p>
   <dl id="words"></dl>
+</dialog>
+
+<dialog class="letter" id="letter" aria-labelledby="letter-by">
+  <div class="fold" id="fold">
+    <div class="page"><p id="letter-text" dir="auto" tabindex="-1"></p><p id="letter-by"></p></div>
+    <div class="flap" id="flap" aria-hidden="true"><div class="front"><b data-t="forYou">For you</b><i id="front-by"></i></div><div class="back"></div></div>
+  </div>
+  <button class="alt" id="put-back" data-t="putBack">Put it back</button>
 </dialog>
 
 <script type="module" src="js/app.js"></script>

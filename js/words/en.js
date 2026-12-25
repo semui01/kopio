@@ -124,6 +124,7 @@ export default {
     yours: (name) => `Your ${name}.`, from: (by, name) => `${by || 'A friend'} made you a ${name}.`, holdCup: 'Hold the cup to drink.', tapFood: { toast: 'Tap the toast to eat.', eggs: 'Tap the eggs to eat.', both: 'Tap the food to eat.' },
     cold: 'Cold! Just what this weather needs.', hot: 'Careful, still hot.', shiok: 'Shiok! That means really, really good.', onlyIce: 'All gone. Only the ice is left. Now the food.', dry: 'Not one drop left. Now the food.',
     toast: { 4: 'Crunch! The green jam is kaya: coconut, egg and pandan.', 3: 'Cold butter, hot toast. Best.', 1: 'One more bite.', 0: 'Toast finished. Crumbs don’t count.' }, eggs: { 3: 'Soft-boiled, with dark soy sauce and white pepper.', 2: 'Some people drink it straight from the dish.', 0: 'Eggs finished.' },
+    card: (by) => `${by || 'Your friend'} left you a card. Pick it up.`,
     allGoneMine: 'All gone. Shiok! Another one?', allGone: (by) => `All gone. Shiok! Now make one back${by ? ` for ${by}` : ''}?`,
   },
 
@@ -143,6 +144,7 @@ export default {
     menuTitle: 'Pick a name', menuLede: 'Choose one, say it your way, or build it. Then follow the clues to make it. No need to know the lingo: everything has English.', sayIt: 'Say it like you order it', sample: 'kopi c siew dai peng', called: 'What people call out', build: (n) => `Or build any of ${n} names`, make: 'Make this', any: 'Surprise me',
     unknown: (w) => `Uncle doesn’t know “${w}”, but heard the rest.`, startWith: 'Start with kopi (coffee), teh (tea) or Milo.',
     rows: { base: 'Drink', milk: 'Milk', sweet: 'Sugar', body: 'Strength', extra: 'Extras' }, justName: ['Just the name', 'condensed milk'], normalSweet: ['Say nothing', 'normal sweet'], normalBody: ['Say nothing', 'normal strength'],
+    cardWords: 'Write on the card', cardBlank: 'This cup is for you.', forYou: 'For you', cardBy: (by) => `from ${by || 'a friend'}`, cardHelp: (by) => `A card from ${by || 'a friend'}. Pick it up to read it.`, putBack: 'Put it back',
     holdSave: 'Press and hold the picture to save it.', sign: 'Sign your cup', yourName: 'Your name', share: 'Share', copy: 'Copy link', copied: 'Copied', copyFailed: 'Copy failed', save: 'Save picture', taste: 'Drink it yourself', makeThis: 'Make this one',
     perfect: 'Not one mistake. Uncle is offering you a job.', fine: 'Can. Customer is happy.', wobbly: 'A few wrong turns, but the drink is right.', youMade: 'Uncle says you’ve made a', friendMade: (by) => `${by || 'A friend'} made you a`,
     firstDone: (left) => `First one done. Only ${left} names to go.`, tally: (k, all) => `That’s ${k} different names so far, out of ${all}.`,

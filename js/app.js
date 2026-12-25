@@ -163,7 +163,7 @@ $('menu').addEventListener('close', () => modeButtons());
 // ------------------------------------------------------------------ serve, sign, share
 let served = null;
 const base = () => { const m = document.querySelector('meta[name=kopio-url]').content; return framed && m ? m : m && location.protocol === 'file:' ? m : location.href.split('#')[0].replace(/index\.html$/, ''); };
-const link = () => `${base()}#${L.encodeLink(served.spec, served.by, served.sides, served.mix.vessel)}`;
+const link = () => `${base()}#${L.encodeLink(served.spec, served.by, served.sides, served.mix.vessel, served.note)}`;
 function serve() {
   if (serving || !spec) return; serving = true; queue = []; stage.served = true; if (stage.tool) stage.release(); sound.bell(); say(W.say.orderUp); buttons();
   const s = L.specOf(stage.mix), o = mode === 'order' ? order : null, sides = stage.sides.map((x) => x.id);
@@ -174,7 +174,7 @@ function clearCounter() { wasOrder = mode === 'order'; mode = 'diy'; order = nul
 const number = (n) => n.toLocaleString(W.locale), story = (t) => `${W.words[t].read ? W.say.word('', W.words[t]) : W.words[t].gloss}${W.second ? ' ' : ''}${W.words[t].more || ''}`.trim();
 async function openCard({ spec: s, mix, live = null, sides = [], order: o = null, friend = null, own = false }) {
   sound.hush();
-  served = { spec: s, mix, live, sides, by: friend === null ? store.get('by', '') : friend }; const mine = friend === null, name = L.nameText(s); $('card-mine').hidden = !mine; $('card-theirs').hidden = mine; $('taste').hidden = !mine; $('card-h').textContent = name; $('card-what').textContent = L.describe(s, W); $('by').value = served.by;
+  served = { spec: s, mix, live, sides, by: friend === null ? store.get('by', '') : friend, note: '' }; const mine = friend === null, name = L.nameText(s); $('card-mine').hidden = !mine; $('card-theirs').hidden = mine; $('taste').hidden = !mine; $('card-h').textContent = name; $('card-what').textContent = L.describe(s, W); $('by').value = served.by; $('ink').value = '';
   $('card-k').textContent = mine ? (o ? (o.slips === 0 && o.spills === 0 ? W.ui.perfect : o.slips <= 2 ? W.ui.fine : W.ui.wobbly) : W.ui.youMade) : own ? W.ui.youMade : W.ui.friendMade(friend);
   $('card-words').replaceChildren(...L.tokensOf(s).map((t) => { const dt = el('dt', { textContent: L.TOKENS[t].en }); dt.style.color = INKS[t]; return el('div', {}, dt, el('dd', { textContent: story(t) })); }));
   if (mine) { const made = new Set(store.get('made', [])); made.add(L.slugOf(s)); store.set('made', [...made]); $('tally').textContent = made.size === 1 ? W.ui.firstDone(number(L.nameCount() - 1)) : W.ui.tally(number(made.size), number(L.nameCount())); }
@@ -185,6 +185,7 @@ async function paint() { const id = ++paintId, cv = await drawCard({ art, spec: 
 const pitch = () => W.ui.message(L.nameText(served.spec), L.describe(served.spec, W), served.sides.map((f) => W.ui.foods[f]).join(W.ui.and));
 function links() { const u = link(); $('wa').href = `https://wa.me/?text=${encodeURIComponent(pitch() + ' ' + u)}`; $('tg').href = `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(pitch())}`; $('share').hidden = framed || !navigator.share; $('copy').className = $('share').hidden ? 'go' : 'alt'; }
 let byT; $('by').oninput = (e) => { served.by = e.target.value.trim().slice(0, 24); store.set('by', served.by); links(); $('copy').textContent = W.ui.copy; clearTimeout(byT); byT = setTimeout(paint, 350); };
+$('ink').oninput = (e) => { served.note = L.tidyNote(e.target.value); links(); $('copy').textContent = W.ui.copy; };   // the picture keeps quiet about it: the words are for whoever opens the card
 async function copy() { const u = link(); try { await navigator.clipboard.writeText(u); $('copy').textContent = W.ui.copied; } catch { const t = el('textarea', { value: u }); $('card').append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); $('copy').textContent = ok ? W.ui.copied : W.ui.copyFailed; } setTimeout(() => ($('copy').textContent = W.ui.copy), 2200); }
 $('copy').onclick = copy; $('share').onclick = async () => { try { await navigator.share({ title: L.nameText(served.spec), text: pitch(), url: link() }); } catch (e) { if (e.name !== 'AbortError') copy(); } };
 $('save').onclick = async () => {
@@ -194,7 +195,7 @@ $('save').onclick = async () => {
 };
 const unhash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch {} };
 let next = null; const after = (f) => { next = f; if ($('card').open) $('card').close(); else { next = null; f(); } };
-$('another').onclick = () => after(() => { if (wasOrder) openMenu(); }); $('taste').onclick = () => after(() => enterTable({ spec: served.spec, mix: served.mix, food: served.sides, by: null }));
+$('another').onclick = () => after(() => { if (wasOrder) openMenu(); }); $('taste').onclick = () => after(() => enterTable({ spec: served.spec, mix: served.mix, food: served.sides, by: null, note: served.note, signed: served.by }));
 $('make-this').onclick = () => { const s = served.spec; after(() => { leaveTable(); startOrder(s); }); }; $('make-own').onclick = () => after(() => { leaveTable(); mode = 'diy'; order = null; modeButtons(); fresh(); });
 $('card').addEventListener('close', () => { if (!table) unhash(); const f = next; next = null; f?.(); });
 
@@ -202,16 +203,16 @@ $('card').addEventListener('close', () => { if (!table) unhash(); const f = next
 /** The few pictures a set table needs, so a friend on a slow phone can drink while the stall's tools are still on their way. */
 function tablePictures(m, food) { const V = VESSELS[m.vessel], bag = m.vessel === 'bag', iced = m.ice > 2; return [...V.body, V.shade, V.shadow, m.vessel + '_full', bag && 'bag_tied', (bag || iced) && 'straw', iced && 'ice', m.dust > 0 && 'mound', m.butter > 0 && 'butterpat', m.ginger > 0 && 'gingerbits', ...food, food.length && 'sh_plate'].filter(Boolean); }
 const fill = (m) => ({ ...L.blankMix(), ...m });
-function enterTable({ spec: s, mix = null, food = [], by = '', vessel = '' }) {
-  for (const d of ['menu', 'help', 'card']) if ($(d).open) $(d).close(); const mine = by === null, name = L.nameText(s); mode = 'diy'; order = null; queue = []; modeButtons(); $('stall').classList.add('table'); $('ghost').hidden = true;
-  mix = fill(mix || L.mixFor(s, vessel)); table = { spec: s, mix, food, by, mine, name, low: 1 };
+function enterTable({ spec: s, mix = null, food = [], by = '', vessel = '', note = '', signed = '' }) {
+  for (const d of ['menu', 'help', 'card', 'letter']) if ($(d).open) $(d).close(); const mine = by === null, name = L.nameText(s); mode = 'diy'; order = null; queue = []; modeButtons(); $('stall').classList.add('table'); $('ghost').hidden = true;
+  mix = fill(mix || L.mixFor(s, vessel)); table = { spec: s, mix, food, by, mine, name, low: 1, card: mine && !note ? null : { by: mine ? signed : by, text: note, read: false, hops: 0, next: 0 } };   // at your own table the card only stands there if you wrote on it, to see what your friend will see
   $('t-drink').hidden = false; $('t-drink').disabled = false; $('t-toast').hidden = !food.includes('toast'); $('t-eggs').hidden = !food.includes('eggs'); for (const f of food) $('t-' + f).disabled = false; $('tray').classList.remove('done'); tray(); $('t-own').hidden = mine; $('tray').hidden = false;
-  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); $('say').setAttribute('aria-live', 'polite'); settleView(false); openWindow(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
+  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); $('say').setAttribute('aria-live', 'polite'); settleView(false); openWindow(); standCard(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
 }
 const whose = () => (table.mine ? W.say.yours(table.name) : W.say.from(table.by, table.name)), join = (...a) => a.filter(Boolean).join(W.second ? ' ' : '');
 const hello = () => join(whose(), W.say.holdCup, table.food.length ? W.say.tapFood[table.food.length > 1 ? 'both' : table.food[0]] : '');
 function tray() { $('t-make').textContent = table.mine ? W.ui.another : W.ui.makeBack(table.by); }
-function leaveTable() { if (!table) return; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); $('say').removeAttribute('aria-live'); hug(); settleView(); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
+function leaveTable() { if (!table) return; if ($('letter').open) $('letter').close(); $('note').hidden = true; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); $('say').removeAttribute('aria-live'); hug(); settleView(); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
 function drank(left) { if (!table) return; idle = 0; const iced = stage.mix.ice > 2; if (left > 0) { for (const [at, t] of [[0.72, iced ? W.say.cold : W.say.hot], [0.38, W.say.shiok]]) if (left < at && table.low >= at) { table.low = at - 0.001; say(t); } return; } $('t-drink').disabled = true; navigator.vibrate?.(12); if (!stage.finished) say(iced ? W.say.onlyIce : W.say.dry); }
 function ate(id, left) { idle = 0; navigator.vibrate?.(8); if (!left) $('t-' + id).disabled = true; if (stage.finished) return; const lines = W.say[id]; if (lines[left]) say(lines[left]); }
 function finished() { if (!table) return; $('tray').classList.add('done'); sound.good(); say(gone()); layout(); }
@@ -219,6 +220,36 @@ const gone = () => (table.mine ? W.say.allGoneMine : W.say.allGone(table.by));
 { const d = $('t-drink'), on = (e) => { if (e.type === 'keydown' && !['Enter', ' '].includes(e.key)) return; if (e.repeat) return; e.preventDefault(); sound.wake(); stage.startSip(); }, off = () => stage.endSip(); d.addEventListener('pointerdown', (e) => { try { d.setPointerCapture(e.pointerId); } catch {} on(e); }); for (const t of ['pointerup', 'pointercancel', 'keyup', 'blur']) d.addEventListener(t, off); d.addEventListener('keydown', on); d.addEventListener('contextmenu', (e) => e.preventDefault()); d.addEventListener('click', (e) => { if (!e.detail && !stage.sip) { on(e); setTimeout(off, 60); } }); }   // the click is for screen readers, which can't hold
 for (const f of L.FOODS) $('t-' + f).onclick = () => { sound.wake(); stage.bite(f); };
 $('t-make').onclick = () => { const t = table; leaveTable(); if (t.mine) { fresh(); if (wasOrder) openMenu(); } else startOrder(t.spec); }; $('t-own').onclick = () => { leaveTable(); fresh(); }; $('t-info').onclick = () => { if (table) openCard({ spec: table.spec, mix: fill(L.mixFor(table.spec, table.mix.vessel)), sides: table.food, friend: table.mine ? '' : table.by, own: table.mine }); };
+
+// ------------------------------------------------------------------ the friend's card: pick it up, it opens in your hand, put it back
+let held = null, opened = 0; const note = $('note'), letter = $('letter'), INK = 'assets/s_note.webp';
+/** Who it is from, on the outside and on the inside, in the language in use. */
+function inscribe() { const c = table?.card; if (!c) return; for (const i of ['note-by', 'front-by', 'letter-by']) $(i).textContent = W.ui.cardBy(c.by); note.setAttribute('aria-label', W.ui.cardHelp(c.by)); const p = $('letter-text'), t = c.text || W.ui.cardBlank; p.textContent = t; p.lang = !c.text ? '' : /[\u3040-\u30ff]/.test(t) ? 'ja' : /[\u3400-\u9fff]/.test(t) && W.code !== 'ja' ? 'zh-Hans' : ''; if (!p.lang) p.removeAttribute('lang'); }
+/** The drink never waits for the card: it is stood on the table once its picture is in. */
+async function standCard() { note.hidden = true; const t = table; if (!t.card) return; inscribe(); const i = new Image(); i.src = INK; await Promise.all([art.ready, i.decode().catch(() => {})]); if (table !== t) return; t.card.next = performance.now() + 1500; note.hidden = false; }
+const nudge = (x, y, k) => { note.style.setProperty('--mx', x + 'px'); note.style.setProperty('--my', y + 'px'); note.style.setProperty('--mk', k); };
+/** A small hop, so you see there is something to pick up. */
+const hop = () => { if (!calm && !held) note.animate([{ transform: 'none' }, { transform: 'translateY(-11%) rotate(-3deg)', offset: 0.28 }, { transform: 'none', offset: 0.52 }, { transform: 'translateY(-4%) rotate(1.5deg)', offset: 0.72 }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' }); };
+note.addEventListener('pointerdown', (e) => { if (e.button > 0 || held || drag || letter.open || !started) return; sound.wake(); sound.paper(0.6); held = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { note.setPointerCapture(e.pointerId); } catch {} note.classList.add('held'); nudge(0, -6, 1.06); $('ghost').hidden = true; idle = 0; });
+note.addEventListener('pointermove', (e) => { if (held?.id !== e.pointerId) return; const x = e.clientX - held.x, y = e.clientY - held.y; nudge(x, y - 6, 1.06 + Math.min(0.6, Math.hypot(x, y) / 320)); });
+const letGo = (e) => { if (held?.id !== e.pointerId) return; held = null; note.classList.remove('held'); if (e.type === 'pointerup') readCard(); else nudge(0, 0, 1); }; note.addEventListener('pointerup', letGo); note.addEventListener('pointercancel', letGo);
+note.addEventListener('click', (e) => { if (!letter.open && (!e.detail || performance.now() - opened > 500)) readCard(); });   // keyboards and screen readers, which don't pick things up
+/** The words as large as they go on the page. */
+function fitNote() { const p = $('letter-text'), box = p.parentElement; for (let f = 31; f >= 13; f -= 1) { p.style.fontSize = f + 'px'; if (p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1) break; } return box; }
+/** From where the card is to where you read it. */
+function reach() { const a = note.firstElementChild.getBoundingClientRect(), f = $('fold'), b = f.getBoundingClientRect(); return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width}) rotate(6.6deg)`; }
+function readCard() {
+  const c = table?.card; if (!c || letter.open) return; stage.endSip(); sound.wake(); inscribe(); letter.showModal(); opened = performance.now(); fitNote(); $('letter-text').focus({ preventScroll: true }); const from = reach(); note.classList.add('away'); c.read = true; idle = 0; sound.paper(); navigator.vibrate?.(8);
+  if (calm) return; $('fold').animate([{ transform: from }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.2, .75, .25, 1)' }); $('flap').animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(0deg)', offset: 0.36, easing: 'cubic-bezier(.45, .05, .3, 1)' }, { transform: getComputedStyle($('flap')).getPropertyValue('--open') ? `rotateX(${getComputedStyle($('flap')).getPropertyValue('--open')})` : 'rotateX(164deg)' }], { duration: 1050 }); setTimeout(() => letter.open && sound.paper(0.7), 420);
+}
+let folding = false;
+async function putBack() {
+  if (!letter.open || folding) return; folding = true; nudge(0, 0, 1); sound.paper(0.5);
+  if (!calm) { const o = getComputedStyle($('flap')).getPropertyValue('--open') || '164deg', A = [$('flap').animate([{ transform: `rotateX(${o})` }, { transform: 'rotateX(0deg)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }), $('fold').animate([{ transform: 'none' }, { transform: reach() }], { duration: 330, delay: 190, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' })]; await Promise.all(A.map((a) => a.finished)).catch(() => {}); if (letter.open) letter.close(); A.forEach((a) => a.cancel()); } else letter.close();
+  folding = false;
+}
+$('put-back').onclick = putBack; letter.addEventListener('cancel', (e) => { e.preventDefault(); putBack(); }); letter.addEventListener('close', () => { note.classList.remove('away', 'held'); nudge(0, 0, 1); opened = performance.now(); sound.tap(0.8); idle = 0; if (table && started) { note.focus({ preventScroll: true }); prompt(); } });
+letter.addEventListener('click', (e) => { if (performance.now() - opened > 450 && !e.target.closest('.fold, button')) putBack(); });   // the tap that picked it up may still be on its way
 function fromLink() { const d = L.decodeLink(location.hash); if (!d) return false; enterTable(d); return true; }
 addEventListener('hashchange', fromLink);
 
@@ -269,7 +300,7 @@ addEventListener('pointermove', (e) => {
 });
 const drop = (e) => { sound.wake(); if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; document.body.style.cursor = ''; if (d.on) { const st = mode === 'order' && order ? order.steps[order.i] : null; if (st?.pour && st.tools.includes(d.id) && !st.done(stage.mix) && stage.mix[st.key] > 0.02) setTimeout(() => { if (order?.steps[order.i] === st && !st.done(stage.mix) && !stage.tool) say(W.say.bitMore); }, 500); stage.release(); } if (d.stage && !d.moved && e.type === 'pointerup' && (d.stage === 'sock' || d.stage === 'string')) stage.auto(d.stage); if (d.on && !d.stage) setTimeout(() => (mute = false), 60); idle = 0; };
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop); addEventListener('blur', () => { if (drag?.on) stage.release(); drag = null; });
-document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stall')) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stall, .note')) e.preventDefault(); });
 $('rack').addEventListener('click', (e) => { const b = itemAt(e); if (!b || mute) return; sound.wake(); use(b.dataset.id); });
 function use(id) { if (table) return; $('ghost').hidden = true; if (stage.brew && ![...L.CUPS, 'toast', 'eggs'].includes(id)) { if (id === stage.brew.kind) stage.auto('sock'); else say(W.say.brewFirst, 'no'); return; } if (stage.script || stage.tool || items[id]?.btn.classList.contains('gone')) { if (queue.length < 4) queue.push(id); return; } stage.auto(id, slot(id)); idle = 0; }
 function stopScript() { if (stage.script) { stage.script = null; if (stage.brew) stage.brew.grab = null; if (stage.tool || stage.pull) stage.release(); } queue = []; }
@@ -302,7 +333,7 @@ function translate() {
   $('how').replaceChildren(...U.how.map(([b, t]) => el('li', {}, el('b', { textContent: b }), W.second ? ' ' : '', t)));
   $('words').replaceChildren(...Object.entries(L.TOKENS).map(([k, t]) => el('div', {}, el('dt', {}, t.en, el('i', W.words[k].read ? { textContent: W.words[k].read } : { textContent: t.zh, lang: 'zh-Hans' })), el('dd', { textContent: `${W.words[k].gloss}${W.second ? ' ' : ''}${W.words[k].more || ''}`.trim() }))));
   for (const box of [$('tongues'), $('tongues-help')]) box.replaceChildren(...Object.values(PACKS).map((P) => { const b = el('button', { type: 'button', textContent: P.name, lang: P.code === 'zh' ? 'zh-Hans' : P.code, onclick: () => { if (W !== P) { speak(P.code); translate(); sound.wake(); sound.tap(); } tongues(false); } }); b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', W === P); return b; }));
-  buildMenu(); showPick(pickSpec); switches(); if (order) order.steps = L.stepsFor(order.spec, W); light.key = light.toks = null; if (mode === 'order' && order) lightOrder(); else light(table ? L.tokensOf(table.spec) : spec ? L.tokensOf(spec) : []);
+  inscribe(); if (letter.open) fitNote(); buildMenu(); showPick(pickSpec); switches(); if (order) order.steps = L.stepsFor(order.spec, W); light.key = light.toks = null; if (mode === 'order' && order) lightOrder(); else light(table ? L.tokensOf(table.spec) : spec ? L.tokensOf(spec) : []);
   if (items.cup) labels(); if (table) tray(); buttons(); if (room) gauge(); if (started) { sayT = 0; prompt(); relayout(); } document.fonts?.load(`900 16px ${W.heavy}`, W.idle).then(relayout, () => {});
 }
 /** The little menu under the A文 button. */
@@ -314,24 +345,27 @@ function switches() { for (const [id, what, on] of [['b-music', 'music', music.p
 $('b-sound').onclick = () => { sound.toggle(); sound.wake(); music.sync(); switches(); setTimeout(() => sound.ting(0.8, 'cup'), 60); }; $('b-music').onclick = () => { music.toggle(); switches(); }; switches();
 music.onstart = () => { if (store.get('heard', false)) return; store.set('heard', true); $('b-music').classList.add('hey'); setTimeout(() => $('b-music').classList.remove('hey'), 3000); };   // the first time it plays, show where to stop it
 $('b-help').onclick = () => show('help'); 
-for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
+for (const d of document.querySelectorAll('dialog.sheet')) d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag) { stage.release(); drag = null; } });
 
 // ------------------------------------------------------------------ layout and loop
 /** How tall the slip gets with these words on it: long names of friends can need a third line. */
-function slipFor(text) { const p = $('say'), cs = getComputedStyle(p), box = getComputedStyle(p.parentElement), wide = (table ? innerWidth - 24 : p.parentElement.clientWidth) - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight); let n = 1, x = 0; pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; for (const t of text.match(/[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+\s*|\s+/g) || []) { const w = pen.measureText(t.trimEnd()).width; if (x && x + w > wide) { n++; x = 0; } x += pen.measureText(t).width; } return parseFloat(box.paddingTop) + Math.max(2, n) * (parseFloat(cs.lineHeight) || 22) + 8; }
+function slipFor(text, most = 0) { const p = $('say'), cs = getComputedStyle(p), box = getComputedStyle(p.parentElement), wide = (most || p.parentElement.clientWidth) - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight); let n = 1, x = 0; pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; for (const t of text.match(/[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+\s*|\s+/g) || []) { const w = pen.measureText(t.trimEnd()).width; if (x && x + w > wide) { n++; x = 0; } x += pen.measureText(t).width; } return parseFloat(box.paddingTop) + (most ? parseFloat(box.paddingBottom) : 8) + Math.max(most ? 1 : 2, n) * (parseFloat(cs.lineHeight) || 22); }
 let room = null; const SLIP = 58, TALL = 14.6;   // a two-line slip in px; the height of a tall glass or a bag in cm, seen from here
 function layout() {
+  const paper = $('say').parentElement; if (!!table !== !!paper.closest('.lip')) (table ? $('lip') : document.querySelector('.top')).append(paper);   // at a friend's table the talking is done at the front of the table, not up in the window
   const inBar = wide.matches || !!table; if (inBar !== !!$('b-view').closest('.icons')) { if (inBar) $('b-lang').before($('b-view')); else $('again').after($('b-view')); }   // on a phone the bar only has room for it at a friend's table
   const inSlip = wide.matches ? innerHeight >= 800 : sideways.matches; if (inSlip !== !!$('hint').closest('.chitbar')) (inSlip ? $('chitbar') : $('again').parentElement).append($('hint'));   // Hint: in the slip where there's room, else beside the counter
   const root = document.documentElement.style, w = wide.matches, side = sideways.matches, flat = w || side; root.setProperty('--deck', (flat ? 0 : (table ? $('tray') : document.querySelector('.deck')).offsetHeight) + 'px'); fit(); signH = 0;
   const r = $('stage').getBoundingClientRect(), mid = r.left + r.width / 2, sign = side ? 0 : w ? (innerHeight < 780 ? 176 : 204) : innerWidth > 640 ? 200 : innerHeight < 640 ? 124 : 148;   // room kept for the sign and the slip, so the counter doesn't move for every new word
   room = { w, r, mid, side, cx: mid + (w ? 0 : Math.min(16, r.width / 24)), two: side ? 4 : w ? (innerHeight < 780 ? 150 : 180) : innerHeight < 640 ? 108 : 122, slip: (w ? slipFor('') : SLIP) + (order && !side ? ($('hint').closest('.chitbar') ? 40 : 10) : 0) };
-  if (table) { // a clean table: the drink at the back, plates in front of it (phone) or either side (computer)
-    const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 1.1); // how far from the front the drink stands (up) and how deep the table is (reach), in cm. The table keeps to the bottom of the page and the drink stands before the view: that is what makes it a window seat
-    room.up = flat ? 5.3 : n ? 9 : 5.2; const reach = room.up + 4.1, share = w ? 0.3 : side ? 0.4 : 0.42, free = r.height - (flat ? 0 : slipFor(hello()) + 14);
-    room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), free / (tall + room.up), (share * r.bottom) / reach)); if (!flat) room.cx = mid + 0.6 * room.close;
-    stage.foodAt = (id, k) => { const S = stage.S, left = id === 'toast' ? -1 : 1; return flat ? { x: room.cx + left * 15.6 * S, y: r.bottom - (room.up - 1.3) * S, s: S * 0.98 } : { x: k > 1 ? mid + left * Math.min(r.width * 0.245, 7 * S) : mid, y: r.bottom - 3.7 * S, s: k > 1 ? Math.min(S * 0.78, r.width / 33) : S * 0.9 }; };
+  if (table) { // a clean table. At the front, right above the buttons, lies the slip with Uncle's words; behind it the drink, with a plate at either side (computer) or both in front of it (phone); at the back the friend's card
+    const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], china = V.body.length > 1, tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 1.1), card = !!table.card, share = w ? 0.29 : side ? 0.42 : 0.42, foot = china ? 1.5 : 1.7, over = $('lip').getBoundingClientRect().bottom - r.bottom;
+    // S follows from how much of the page the table may take (share) once the slip has its place. The window gets the rest: that is what makes it a window seat
+    let S = flat ? 26 : 18, words = 0, front = 0; for (let i = 0; i < 4; i++) { words = Math.round(!flat ? innerWidth - 20 : n ? Math.max(side ? 300 : 340, 20 * S) : Math.min(640, innerWidth - 60)); front = Math.max(...[hello(), gone()].map((t) => slipFor(t, words))) - over + 3; S = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 51 : 30) : card ? 22.4 : 20.5), (share * r.bottom - front) / (foot + 3.6 + (flat || !n ? 0 : 6.8)))); }
+    const plate = Math.min(S * 0.78, r.width / 33), low = front + 2.1 * plate, base = flat || !n ? front + foot * S : low + 5.2 * S; S = Math.min(S, (r.height - 6 - base) / tall); room.close = S; room.up = base / S; const reach = room.up + 3.6; if (!flat) room.cx = mid + (card ? 2 : 0.6) * S; root.setProperty('--words', words + 'px');
+    stage.foodAt = (id, k) => { const S = stage.S, left = id === 'toast' ? -1 : 1, out = Math.min(Math.max(17.2, words / 2 / S + 7.4), r.width / 2 / S - 8.4), edge = reach - 56 + Math.sqrt(56 ** 2 - out ** 2); return flat ? { x: room.cx + left * out * S, y: r.bottom - Math.max(2.9, Math.min(room.up - 1.9, edge - 2.7)) * S, s: S * 0.98 } : { x: k > 1 ? mid + left * Math.min(r.width * 0.245, 7 * S) : mid, y: r.bottom - (k > 1 ? low : front + 2.1 * S * 0.9), s: k > 1 ? plate : S * 0.9 }; };
+    if (card) { const at = flat ? (table.food.includes('toast') ? -8.7 : -11) : -9.3, k = flat ? 1 : 0.94; for (const [q, v] of [['--nx', room.cx + at * S + 'px'], ['--ny', r.bottom - (room.up + (flat ? 1.9 : 2.1)) * S + 'px'], ['--ns', S * k + 'px']]) root.setProperty(q, v); }
     // the picture: px is how many pixels on screen one of its pixels takes, seat how far down it the table begins. A broad screen shows all of its width. A tall one shows all of its height, the part of the street around the
     // coloured houses, and a shutter at either edge (--edgew wide)
     const back = Math.round(r.bottom - reach * room.close), W = innerWidth, px = flat ? Math.max(W / 1632, back / 800) : Math.max(W / 1040, back / 765), seat = flat ? Math.min(800, Math.max(side ? 700 : 735, back / px)) : Math.min(765, back / px), post = flat ? 0 : Math.round(Math.min(W * 0.115, 122 * px)), half = (W / 2 - post) / px, mid2 = Math.max(279 + half, Math.min(1381 - half, 925));
@@ -355,8 +389,9 @@ function tick(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame); if (now - last < 11) return; const raw = (now - last) / 1000 || 0.016, dt = Math.min(0.045, raw); last = now; if (document.hidden || !started || frame.held) return;
-  if (raw < 0.2) { pace = pace * 0.97 + raw * 0.03; const slow = pace > (stage.slow ? 0.019 : 0.024); if (slow !== !!stage.slow) $('stall').classList.toggle('slow', slow); stage.slow = slow; } const open = document.querySelector('dialog[open]'); if (!open) { tick(dt); stage.render(); }
-  if (!open && idle > 2.2 && (table ? !table.held : !dragged && (stage.brew || !stage.cup)) && !stage.busy() && !drag) { idle = -2.4; ghost(); } if (mode === 'diy' && !table && !open && idle > 5 && spec && !chatter.food && !stage.sides.length && !stage.busy() && !drag && !$('main').hidden && $('main').dataset.does === 'serve') { chatter.food = 1; say(W.say.addFood); }
+  if (raw < 0.2) { pace = pace * 0.97 + raw * 0.03; const slow = pace > (stage.slow ? 0.019 : 0.024); if (slow !== !!stage.slow) $('stall').classList.toggle('slow', slow); stage.slow = slow; } const open = document.querySelector('dialog[open]'); if (!open || open === letter) { tick(dt); stage.render(); }   // the drink goes on steaming while you read
+  if (!open && idle > 2.2 && (table ? !table.held && table.low === 1 && !stage.table.dry : !dragged && (stage.brew || !stage.cup)) && !stage.busy() && !drag) { idle = -2.4; ghost(); } if (mode === 'diy' && !table && !open && idle > 5 && spec && !chatter.food && !stage.sides.length && !stage.busy() && !drag && !$('main').hidden && $('main').dataset.does === 'serve') { chatter.food = 1; say(W.say.addFood); }
+  const c = table?.card; if (c && !c.read && !open && !held && !note.hidden) { if (c.hops < 4 && now > c.next) { c.hops++; c.next = now + 6500; hop(); } if (c.text && !c.told && !table.mine && idle > 5 && (table.held || table.low < 1 || stage.table.dry) && !stage.sip) { c.told = true; say(W.say.card(c.by)); } }
   if (mode === 'order' && order && idle > 9 && !stage.brew) { $('hint').classList.add('nudge'); idle = 0; }
 }
 (async () => {
