@@ -326,6 +326,10 @@ $('b-view').onclick = () => { if (turning) return; sound.wake(); const w = here(
 /** A guest's window opens by itself, once the drink is on the table: nobody waits for the street to be able to drink. */
 async function openWindow() { const t = table; await art.ready; if (table !== t || !view.table || isOpen() || !(await fetchPic('table')) || table !== t) return; await turnView(true, false); }
 
+// ------------------------------------------------------------------ keyboard or finger
+/** The ring around a button shows where the keyboard is, so it is only there for people who use one. Each browser has its own idea of when to draw it, so the page decides: a key brings it, a touch takes it away. */
+{ const keys = document.documentElement.classList; addEventListener('keydown', (e) => { if (e.key === 'Tab' || !e.target.matches?.('input, textarea')) keys.add('keys'); }, true); addEventListener('pointerdown', () => keys.remove('keys'), true); }
+
 // ------------------------------------------------------------------ languages
 /** Write everything on screen in the language in use. The cup, the order and the table stay exactly as they are. */
 function translate() {
