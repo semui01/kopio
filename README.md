@@ -15,7 +15,7 @@ There are two china cups on the shelf: one with orchids, and the old-school kopi
 
 The making page has two backgrounds: a tiled wall, or, with the picture button, the kopi shop beyond the counter, where your customers are waiting.
 
-Your friend sits at a round marble table by a window, with a street of shophouses outside. The same picture button closes the shutters and brings back the tiled wall.
+Your friend sits at a round marble table by a window, with a street of shophouses outside. Nothing stands in front of it but a paper slip that says who made what; *What's in it?* explains the words. The same picture button closes the shutters and brings back the tiled wall.
 
 It speaks English, 中文 and 日本語. The A文 button at the top switches at any moment without disturbing your drink, and a phone set to Chinese or Japanese opens in that language by itself. The kopi words stay the same everywhere, since they are what you say at the counter; what they mean is in your language. Orders can be typed in all three (*kopi o peng*, 咖啡乌冰, アイスコーヒー).
 

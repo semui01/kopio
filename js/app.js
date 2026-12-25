@@ -58,7 +58,9 @@ function slot(id) {
 
 // ------------------------------------------------------------------ talking
 let sayT = 0;
-function say(text, tone = '') { const p = $('say'); if (p.textContent === text && p.className.startsWith(tone || ' ')) { if (tone === 'no') sayT = 2.6; return; } p.textContent = text; p.className = tone; void p.offsetWidth; p.classList.add('pop'); sayT = tone === 'no' ? 2.6 : 0; }
+function say(text, tone = '') { const p = $('say'); if (p.textContent === text && p.className.startsWith(tone || ' ')) { if (tone === 'no') sayT = 2.6; return; } p.textContent = text; const i = table ? text.indexOf(table.name) : -1; if (i >= 0) p.replaceChildren(text.slice(0, i), el('b', { textContent: table.name }), text.slice(i + table.name.length)); hug(); p.className = tone; void p.offsetWidth; p.classList.add('pop'); sayT = tone === 'no' ? 2.6 : 0; }
+/** At a friend's table there is no sign, only the slip, and the paper is no bigger than its words, so it hides as little of the window as it can. */
+function hug() { const p = $('say'); p.style.width = ''; if (!table) return; const g = document.createRange(); g.selectNodeContents(p); p.style.width = Math.ceil(g.getBoundingClientRect().width) + 1 + 'px'; }
 /** What to do next when nothing else needs saying. */
 function prompt() {
   if (mode === 'order' && order) { say(stage.brew ? W.say.orderBrew : order.steps[order.i].clue); return; }
@@ -170,10 +172,10 @@ function serve() {
 /** Everything back on the shelf, sign off, ready for the next cup. */
 function clearCounter() { wasOrder = mode === 'order'; mode = 'diy'; order = null; serving = false; modeButtons(); fresh(); say(W.say.served); }
 const number = (n) => n.toLocaleString(W.locale), story = (t) => `${W.words[t].read ? W.say.word('', W.words[t]) : W.words[t].gloss}${W.second ? ' ' : ''}${W.words[t].more || ''}`.trim();
-async function openCard({ spec: s, mix, live = null, sides = [], order: o = null, friend = null }) {
+async function openCard({ spec: s, mix, live = null, sides = [], order: o = null, friend = null, own = false }) {
   sound.hush();
   served = { spec: s, mix, live, sides, by: friend === null ? store.get('by', '') : friend }; const mine = friend === null, name = L.nameText(s); $('card-mine').hidden = !mine; $('card-theirs').hidden = mine; $('taste').hidden = !mine; $('card-h').textContent = name; $('card-what').textContent = L.describe(s, W); $('by').value = served.by;
-  $('card-k').textContent = mine ? (o ? (o.slips === 0 && o.spills === 0 ? W.ui.perfect : o.slips <= 2 ? W.ui.fine : W.ui.wobbly) : W.ui.youMade) : W.ui.friendMade(friend);
+  $('card-k').textContent = mine ? (o ? (o.slips === 0 && o.spills === 0 ? W.ui.perfect : o.slips <= 2 ? W.ui.fine : W.ui.wobbly) : W.ui.youMade) : own ? W.ui.youMade : W.ui.friendMade(friend);
   $('card-words').replaceChildren(...L.tokensOf(s).map((t) => { const dt = el('dt', { textContent: L.TOKENS[t].en }); dt.style.color = INKS[t]; return el('div', {}, dt, el('dd', { textContent: story(t) })); }));
   if (mine) { const made = new Set(store.get('made', [])); made.add(L.slugOf(s)); store.set('made', [...made]); $('tally').textContent = made.size === 1 ? W.ui.firstDone(number(L.nameCount() - 1)) : W.ui.tally(number(made.size), number(L.nameCount())); }
   $('holdsave').hidden = true; $('copy').textContent = W.ui.copy; links(); $('poster').removeAttribute('src'); $('poster').parentElement.classList.add('wait'); show('card'); await art.ready; await paint(); if (!art.complete) { const now = served; await art.whole; if (served === now) await paint(); }   // on a slow line the ice or the straw may still be on its way
@@ -204,19 +206,19 @@ function enterTable({ spec: s, mix = null, food = [], by = '', vessel = '' }) {
   for (const d of ['menu', 'help', 'card']) if ($(d).open) $(d).close(); const mine = by === null, name = L.nameText(s); mode = 'diy'; order = null; queue = []; modeButtons(); $('stall').classList.add('table'); $('ghost').hidden = true;
   mix = fill(mix || L.mixFor(s, vessel)); table = { spec: s, mix, food, by, mine, name, low: 1 };
   $('t-drink').hidden = false; $('t-drink').disabled = false; $('t-toast').hidden = !food.includes('toast'); $('t-eggs').hidden = !food.includes('eggs'); for (const f of food) $('t-' + f).disabled = false; $('tray').classList.remove('done'); tray(); $('t-own').hidden = mine; $('tray').hidden = false;
-  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); settleView(false); openWindow(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
+  light(L.tokensOf(s)); dots(); layout(); stage.setTable(mix, food); music.go('table'); $('say').setAttribute('aria-live', 'polite'); settleView(false); openWindow(); gauge(); buttons(); say(started ? hello() : `${whose()} ${W.say.pouring}`); idle = 0;
 }
 const whose = () => (table.mine ? W.say.yours(table.name) : W.say.from(table.by, table.name)), join = (...a) => a.filter(Boolean).join(W.second ? ' ' : '');
 const hello = () => join(whose(), W.say.holdCup, table.food.length ? W.say.tapFood[table.food.length > 1 ? 'both' : table.food[0]] : '');
 function tray() { $('t-make').textContent = table.mine ? W.ui.another : W.ui.makeBack(table.by); }
-function leaveTable() { if (!table) return; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); settleView(); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
+function leaveTable() { if (!table) return; table = null; letTools(); music.go('stall'); $('stall').classList.remove('table'); $('say').removeAttribute('aria-live'); hug(); settleView(); $('tray').hidden = true; stage.reset(); unhash(); layout(); }
 function drank(left) { if (!table) return; idle = 0; const iced = stage.mix.ice > 2; if (left > 0) { for (const [at, t] of [[0.72, iced ? W.say.cold : W.say.hot], [0.38, W.say.shiok]]) if (left < at && table.low >= at) { table.low = at - 0.001; say(t); } return; } $('t-drink').disabled = true; navigator.vibrate?.(12); if (!stage.finished) say(iced ? W.say.onlyIce : W.say.dry); }
 function ate(id, left) { idle = 0; navigator.vibrate?.(8); if (!left) $('t-' + id).disabled = true; if (stage.finished) return; const lines = W.say[id]; if (lines[left]) say(lines[left]); }
 function finished() { if (!table) return; $('tray').classList.add('done'); sound.good(); say(gone()); layout(); }
 const gone = () => (table.mine ? W.say.allGoneMine : W.say.allGone(table.by));
 { const d = $('t-drink'), on = (e) => { if (e.type === 'keydown' && !['Enter', ' '].includes(e.key)) return; if (e.repeat) return; e.preventDefault(); sound.wake(); stage.startSip(); }, off = () => stage.endSip(); d.addEventListener('pointerdown', (e) => { try { d.setPointerCapture(e.pointerId); } catch {} on(e); }); for (const t of ['pointerup', 'pointercancel', 'keyup', 'blur']) d.addEventListener(t, off); d.addEventListener('keydown', on); d.addEventListener('contextmenu', (e) => e.preventDefault()); d.addEventListener('click', (e) => { if (!e.detail && !stage.sip) { on(e); setTimeout(off, 60); } }); }   // the click is for screen readers, which can't hold
 for (const f of L.FOODS) $('t-' + f).onclick = () => { sound.wake(); stage.bite(f); };
-$('t-make').onclick = () => { const t = table; leaveTable(); if (t.mine) { fresh(); if (wasOrder) openMenu(); } else startOrder(t.spec); }; $('t-own').onclick = () => { leaveTable(); fresh(); }; $('t-info').onclick = () => { if (table) openCard({ spec: table.spec, mix: fill(L.mixFor(table.spec, table.mix.vessel)), sides: table.food, friend: table.mine ? '' : table.by }); };
+$('t-make').onclick = () => { const t = table; leaveTable(); if (t.mine) { fresh(); if (wasOrder) openMenu(); } else startOrder(t.spec); }; $('t-own').onclick = () => { leaveTable(); fresh(); }; $('t-info').onclick = () => { if (table) openCard({ spec: table.spec, mix: fill(L.mixFor(table.spec, table.mix.vessel)), sides: table.food, friend: table.mine ? '' : table.by, own: table.mine }); };
 function fromLink() { const d = L.decodeLink(location.hash); if (!d) return false; enterTable(d); return true; }
 addEventListener('hashchange', fromLink);
 
@@ -317,7 +319,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag) { stage.rel
 
 // ------------------------------------------------------------------ layout and loop
 /** How tall the slip gets with these words on it: long names of friends can need a third line. */
-function slipFor(text) { const p = $('say'), cs = getComputedStyle(p), box = getComputedStyle(p.parentElement), wide = p.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight); let n = 1, x = 0; pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; for (const t of text.match(/[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+\s*|\s+/g) || []) { const w = pen.measureText(t.trimEnd()).width; if (x && x + w > wide) { n++; x = 0; } x += pen.measureText(t).width; } return parseFloat(box.paddingTop) + Math.max(2, n) * (parseFloat(cs.lineHeight) || 22) + 8; }
+function slipFor(text) { const p = $('say'), cs = getComputedStyle(p), box = getComputedStyle(p.parentElement), wide = (table ? innerWidth - 24 : p.parentElement.clientWidth) - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight); let n = 1, x = 0; pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; for (const t of text.match(/[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+\s*|\s+/g) || []) { const w = pen.measureText(t.trimEnd()).width; if (x && x + w > wide) { n++; x = 0; } x += pen.measureText(t).width; } return parseFloat(box.paddingTop) + Math.max(2, n) * (parseFloat(cs.lineHeight) || 22) + 8; }
 let room = null; const SLIP = 58, TALL = 14.6;   // a two-line slip in px; the height of a tall glass or a bag in cm, seen from here
 function layout() {
   const inBar = wide.matches || !!table; if (inBar !== !!$('b-view').closest('.icons')) { if (inBar) $('b-lang').before($('b-view')); else $('again').after($('b-view')); }   // on a phone the bar only has room for it at a friend's table
@@ -326,13 +328,14 @@ function layout() {
   const r = $('stage').getBoundingClientRect(), mid = r.left + r.width / 2, sign = side ? 0 : w ? (innerHeight < 780 ? 176 : 204) : innerWidth > 640 ? 200 : innerHeight < 640 ? 124 : 148;   // room kept for the sign and the slip, so the counter doesn't move for every new word
   room = { w, r, mid, side, cx: mid + (w ? 0 : Math.min(16, r.width / 24)), two: side ? 4 : w ? (innerHeight < 780 ? 150 : 180) : innerHeight < 640 ? 108 : 122, slip: (w ? slipFor('') : SLIP) + (order && !side ? ($('hint').closest('.chitbar') ? 40 : 10) : 0) };
   if (table) { // a clean table: the drink at the back, plates in front of it (phone) or either side (computer)
-    const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 1.1); room.up = flat ? 5.8 : n ? 9.8 : 5.6; room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), (r.height - (side ? 0 : signEnd() + slipFor(hello()))) / (tall + room.up))); if (!flat) room.cx = mid + 0.6 * room.close;
+    const n = table.food.length, m = table.mix, V = VESSELS[m.vessel], tall = m.vessel === 'bag' ? 19.6 : V.tall * 0.866 + V.rim.r * 0.5 + (m.ice > 2 ? 3.4 : 1.1); room.up = flat ? 5.8 : n ? 9.8 : 5.6; const reach = flat ? 13 : n ? 15.6 : 11, free = r.height - (side ? 0 : w ? 20 : slipFor(hello()) + 16), street = w ? innerHeight * 0.42 : side ? 1e4 : free - Math.min(114, r.height * 0.25);   // reach: how deep the table is, in cm. The drink stays under the slip, and the table leaves a good piece of the street in view
+    room.close = Math.max(9, Math.min(flat ? 30 : 23, r.width / (flat ? (n ? 50 : 26) : 21), free / (tall + room.up), street / reach)); if (!flat) room.cx = mid + 0.6 * room.close;
     stage.foodAt = (id, k) => { const S = stage.S, left = id === 'toast' ? -1 : 1; return flat ? { x: room.cx + left * 15.6 * S, y: r.bottom - (room.up - 1.6) * S, s: S * 0.98 } : { x: k > 1 ? mid + left * Math.min(r.width * 0.245, 7 * S) : mid, y: r.bottom - 3.7 * S, s: k > 1 ? Math.min(S * 0.78, r.width / 33) : S * 0.9 }; };
     // the window: as wide as the screen (on a phone a little wider, so you see the shutters), tall enough to reach the beam, its sill just above the far edge of the table. px: pixels on screen for one in the picture
-    const deep = (flat ? 13 : n ? 15.6 : 11) * room.close, back = r.bottom - deep, cs = getComputedStyle($('stall')), beam = parseFloat(cs.paddingTop) + (parseFloat(cs.getPropertyValue('--beam')) || 56), px = Math.max((innerWidth * (flat ? 1 : 1.25)) / 1632, (back - beam + 16) / 800), seat = Math.min(800, Math.max(side ? 640 : 745, (back - beam) / px));
+    const deep = reach * room.close, back = r.bottom - deep, cs = getComputedStyle($('stall')), beam = parseFloat(cs.paddingTop) + (parseFloat(cs.getPropertyValue('--beam')) || 56), px = Math.max((innerWidth * (flat ? 1 : 1.25)) / 1632, (back - beam + 16) / 800), seat = Math.min(800, Math.max(side ? 640 : 745, (back - beam) / px));
     for (const [k, v] of [['--px', px], ['--wx', (innerWidth - 1632 * px) / 2 + 'px'], ['--wy', back - seat * px + 'px'], ['--back', Math.round(back) + 'px'], ['--far', Math.ceil(r.bottom - Math.round(back)) + 'px']]) root.setProperty(k, v);
   } else { room.up = w ? 5.6 : 4.15; room.close = Math.max(10.5, Math.min(w ? 25 : 27, r.width / (w ? 23 : 24.5), (r.height - sign) / (w ? 19.5 : 19))); }
-  root.setProperty('--sw', r.width + 'px'); root.setProperty('--deep', table ? (flat ? 13 : table.food.length ? 15.6 : 11) : w ? 12.6 : 9.4); scaleTo(ease()); if (!table) { if (items.cup) tags(); matchVariants(); markTab(); }
+  root.setProperty('--sw', r.width + 'px'); root.setProperty('--deep', table ? (flat ? 13 : table.food.length ? 15.6 : 11) : w ? 12.6 : 9.4); scaleTo(ease()); hug(); if (!table) { if (items.cup) tags(); matchVariants(); markTab(); }
 }
 /** The scale things should be at now. On phones and small laptops the view eases back a little while something tall is out, so it never covers the words. */
 function ease() { const q = room, tall = !table && /^(tall|bag)$/.test(stage.cup?.type || stage.tool?.id || ''); return tall ? Math.max(9.4, Math.min(q.close, (q.r.height - Math.max(q.two, q.side ? 0 : signEnd()) - q.slip) / (TALL + q.up))) : q.close; }
